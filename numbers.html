@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Remember numbers</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      background-color: #000000;
+      color: #ffffff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+    }
+
+    .app-bar {
+      background-color: #1c1c1c;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      border-bottom: 1px solid #2a2a2a;
+    }
+
+    .app-bar-left {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .app-bar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .app-bar h1 {
+      font-size: 1.25rem;
+      font-weight: 500;
+      color: #ffffff;
+      letter-spacing: 0.01em;
+    }
+
+    .timer-pill {
+      font-size: 0.95rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: #e5e7eb;
+      background-color: #2a2a2a;
+      padding: 4px 10px;
+      border-radius: 999px;
+      min-width: 58px;
+      text-align: center;
+    }
+
+    .timer-pill.urgent {
+      color: #fecaca;
+      background-color: #7f1d1d;
+    }
+
+    .icon-btn {
+      background: transparent;
+      border: none;
+      color: #ffffff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      border-radius: 50%;
+    }
+
+    .icon-btn:active {
+      background-color: rgba(255, 255, 255, 0.12);
+    }
+
+    .score-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      font-size: 0.95rem;
+      font-variant-numeric: tabular-nums;
+      color: #b0b0b0;
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 6px;
+      background-color: #333333;
+      border-radius: 3px;
+      margin: 0 16px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      width: 100%;
+      height: 100%;
+      background-color: #888888;
+      transform-origin: left center;
+      transition: transform 0.1s linear;
+    }
+
+    .main-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 30px 16px 40px 16px;
+      width: 100%;
+      max-width: 440px;
+      margin: 0 auto;
+    }
+
+    .display-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 160px;
+    }
+
+    .flash-container {
+      font-size: clamp(2rem, 10vw, 2.75rem);
+      font-weight: 400;
+      letter-spacing: 0.12em;
+      font-variant-numeric: tabular-nums;
+      color: #ffffff;
+      text-align: center;
+      word-break: break-all;
+    }
+
+    .slots-container {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      width: 100%;
+      max-width: 400px;
+    }
+
+    .slot {
+      flex: 1;
+      min-width: 0;
+      height: 64px;
+      max-width: 44px;
+      background-color: #161616;
+      border: 2px solid transparent;
+      border-radius: 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(1.1rem, 5vw, 1.75rem);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      color: #ffffff;
+      position: relative;
+      transition: background-color 0.1s ease, border-color 0.1s ease;
+    }
+
+    .slot.wrong {
+      background-color: #7f1d1d;
+      border-color: #ef4444;
+      color: #ffffff;
+    }
+
+    .slot.correct {
+      background-color: #14532d;
+      border-color: #22c55e;
+      color: #ffffff;
+    }
+
+    .slot-dash {
+      position: absolute;
+      bottom: 16px;
+      width: 16px;
+      height: 3px;
+      background-color: #ffffff;
+      border-radius: 1px;
+    }
+
+    .slot.filled .slot-dash {
+      display: none;
+    }
+
+    .feedback-hint {
+      min-height: 24px;
+      margin-top: 12px;
+      font-size: 0.95rem;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.08em;
+      color: #f87171;
+      text-align: center;
+    }
+
+    .keypad {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .keypad-row {
+      display: flex;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .key-btn {
+      flex: 1;
+      height: 60px;
+      background-color: #7b85cc;
+      color: #0b0d18;
+      border: none;
+      border-radius: 6px;
+      font-size: 1.45rem;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.08s ease, background-color 0.1s ease;
+    }
+
+    .key-btn:active {
+      transform: scale(0.96);
+      background-color: #656eb3;
+    }
+
+    .key-btn.backspace {
+      flex: 1;
+      max-width: calc(33.33% - 4px);
+    }
+
+    .key-btn.zero {
+      flex: 2;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(0, 0, 0, 0.92);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      z-index: 10;
+      text-align: center;
+      padding: 24px;
+    }
+
+    .overlay h2 {
+      font-size: 1.75rem;
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .overlay .score-summary {
+      font-size: 1.3rem;
+      color: #e2e8f0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .overlay .detail-summary {
+      font-size: 0.95rem;
+      color: #9ca3af;
+      margin-bottom: 6px;
+    }
+
+    .restart-btn {
+      padding: 12px 32px;
+      background-color: #ffffff;
+      color: #000000;
+      border: none;
+      border-radius: 4px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .restart-btn:active {
+      background-color: #d4d4d4;
+    }
+  </style>
+</head>
+<body>
+  <header class="app-bar">
+    <div class="app-bar-left">
+      <h1>Remember numbers</h1>
+    </div>
+    <div class="app-bar-right">
+      <span class="timer-pill" id="time-label">35.0s</span>
+      <button type="button" class="icon-btn" id="refresh-btn" aria-label="Restart">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M17.65 6.35A7.958 7.958 0 0012 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0112 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="score-bar">
+    <span id="score-label">Score 0</span>
+    <div class="progress-track">
+      <div class="progress-fill" id="progress-fill" style="transform: scaleX(0);"></div>
+    </div>
+    <span id="best-label">Best 0</span>
+  </div>
+
+  <main class="main-container">
+    <div class="display-area">
+      <div class="flash-container" id="flash-number"></div>
+      <div class="slots-container hidden" id="slots-container"></div>
+      <div class="feedback-hint" id="feedback-hint"></div>
+    </div>
+
+    <div class="keypad">
+      <div class="keypad-row">
+        <button type="button" class="key-btn" data-key="1">1</button>
+        <button type="button" class="key-btn" data-key="2">2</button>
+        <button type="button" class="key-btn" data-key="3">3</button>
+      </div>
+      <div class="keypad-row">
+        <button type="button" class="key-btn" data-key="4">4</button>
+        <button type="button" class="key-btn" data-key="5">5</button>
+        <button type="button" class="key-btn" data-key="6">6</button>
+      </div>
+      <div class="keypad-row">
+        <button type="button" class="key-btn" data-key="7">7</button>
+        <button type="button" class="key-btn" data-key="8">8</button>
+        <button type="button" class="key-btn" data-key="9">9</button>
+      </div>
+      <div class="keypad-row">
+        <button type="button" class="key-btn zero" data-key="0">0</button>
+        <button type="button" class="key-btn backspace" data-key="back" aria-label="Backspace">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"></path>
+            <line x1="18" y1="9" x2="12" y2="15"></line>
+            <line x1="12" y1="9" x2="18" y2="15"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <div class="overlay hidden" id="game-over-overlay">
+    <h2 id="overlay-title">Time's up!</h2>
+    <div class="score-summary" id="overlay-score-text">Score: 0 (Best: 0)</div>
+    <div class="detail-summary" id="overlay-detail-text"></div>
+    <button type="button" class="restart-btn" id="restart-overlay-btn">Try again</button>
+  </div>
+
+  <script>
+    const scoreLabel = document.getElementById('score-label');
+    const bestLabel = document.getElementById('best-label');
+    const timeLabel = document.getElementById('time-label');
+    const progressFill = document.getElementById('progress-fill');
+    const flashNumber = document.getElementById('flash-number');
+    const slotsContainer = document.getElementById('slots-container');
+    const feedbackHint = document.getElementById('feedback-hint');
+    const refreshBtn = document.getElementById('refresh-btn');
+    const gameOverOverlay = document.getElementById('game-over-overlay');
+    const overlayTitle = document.getElementById('overlay-title');
+    const overlayScoreText = document.getElementById('overlay-score-text');
+    const overlayDetailText = document.getElementById('overlay-detail-text');
+    const restartOverlayBtn = document.getElementById('restart-overlay-btn');
+
+    const BEST_KEY = 'remember_numbers_best';
+    const TOTAL_TIME_MS = 35000;
+    const MIN_DIGITS = 1;
+    const WRONG_FEEDBACK_MS = 750;
+    const CORRECT_FEEDBACK_MS = 180;
+
+    let score = 0;
+    let wrongCount = 0;
+    let correctSinceStep = 0;
+    let currentTarget = '';
+    let playerInput = '';
+    let digitsCount = 4;
+    let showDurationMs = 1000;
+
+    let sessionEndTime = null;
+    let sessionTimer = null;
+    let flashTimer = null;
+    let progressAnimTimer = null;
+    let verifyTimer = null;
+    let feedbackTimer = null;
+
+    let isFlashing = false;
+    let isLocked = false;
+    let isGameOver = false;
+
+    function getBest() {
+      try {
+        return parseInt(localStorage.getItem(BEST_KEY) || '0', 10);
+      } catch {
+        return 0;
+      }
+    }
+
+    function saveBest(val) {
+      try {
+        if (val > getBest()) {
+          localStorage.setItem(BEST_KEY, String(val));
+        }
+      } catch {
+        // Ignore storage errors in restricted browsing modes
+      }
+    }
+
+    function stopRoundTimers() {
+      clearTimeout(flashTimer);
+      clearTimeout(progressAnimTimer);
+      clearTimeout(verifyTimer);
+      clearTimeout(feedbackTimer);
+      flashTimer = null;
+      progressAnimTimer = null;
+      verifyTimer = null;
+      feedbackTimer = null;
+    }
+
+    function stopAllTimers() {
+      stopRoundTimers();
+      clearInterval(sessionTimer);
+      sessionTimer = null;
+    }
+
+    function updateTimeDisplay(remainingMs) {
+      const clamped = Math.max(0, remainingMs);
+      timeLabel.textContent = `${(clamped / 1000).toFixed(1)}s`;
+      timeLabel.classList.toggle('urgent', clamped <= 5000);
+    }
+
+    function generateNumber(length) {
+      let num = '';
+      for (let i = 0; i < length; i++) {
+        num += Math.floor(Math.random() * 10).toString();
+      }
+      return num;
+    }
+
+    function startRound() {
+      if (isGameOver) return;
+      stopRoundTimers();
+
+      isFlashing = true;
+      isLocked = false;
+      playerInput = '';
+      feedbackHint.textContent = '';
+
+      // Flash duration halved from original: max(800, 2000 - score * 100) / 2
+      showDurationMs = Math.max(400, 1000 - (score * 50));
+
+      currentTarget = generateNumber(digitsCount);
+
+      flashNumber.textContent = currentTarget;
+      flashNumber.classList.remove('hidden');
+      slotsContainer.classList.add('hidden');
+      slotsContainer.innerHTML = '';
+
+      scoreLabel.textContent = `Score ${score}`;
+      bestLabel.textContent = `Best ${getBest()}`;
+
+      // Animate flash progress bar
+      progressFill.style.transition = 'none';
+      progressFill.style.transform = 'scaleX(1)';
+      progressAnimTimer = setTimeout(() => {
+        if (isGameOver) return;
+        progressFill.style.transition = `transform ${showDurationMs}ms linear`;
+        progressFill.style.transform = 'scaleX(0)';
+      }, 30);
+
+      flashTimer = setTimeout(() => {
+        if (isGameOver) return;
+        isFlashing = false;
+        flashNumber.classList.add('hidden');
+        setupSlots();
+        slotsContainer.classList.remove('hidden');
+      }, showDurationMs);
+    }
+
+    function setupSlots() {
+      slotsContainer.innerHTML = '';
+      for (let i = 0; i < digitsCount; i++) {
+        const slot = document.createElement('div');
+        slot.className = 'slot';
+        const dash = document.createElement('div');
+        dash.className = 'slot-dash';
+        slot.appendChild(dash);
+        slotsContainer.appendChild(slot);
+      }
+    }
+
+    function updateSlots() {
+      const slots = slotsContainer.querySelectorAll('.slot');
+      for (let i = 0; i < slots.length; i++) {
+        slots[i].classList.remove('wrong', 'correct');
+        if (i < playerInput.length) {
+          slots[i].classList.add('filled');
+          slots[i].textContent = playerInput[i];
+        } else {
+          slots[i].classList.remove('filled');
+          slots[i].innerHTML = '<div class="slot-dash"></div>';
+        }
+      }
+    }
+
+    function handleKeyPress(key) {
+      if (isFlashing || isLocked || isGameOver) return;
+
+      if (key === 'back') {
+        if (playerInput.length > 0) {
+          playerInput = playerInput.slice(0, -1);
+          updateSlots();
+        }
+        return;
+      }
+
+      if (playerInput.length < digitsCount) {
+        playerInput += key;
+        updateSlots();
+
+        if (playerInput.length === digitsCount) {
+          isLocked = true;
+          verifyTimer = setTimeout(verifyAnswer, 100);
+        }
+      }
+    }
+
+    function verifyAnswer() {
+      if (isGameOver) return;
+
+      const slots = slotsContainer.querySelectorAll('.slot');
+      let allCorrect = true;
+
+      for (let i = 0; i < currentTarget.length; i++) {
+        if (playerInput[i] === currentTarget[i]) {
+          slots[i].classList.add('correct');
+        } else {
+          slots[i].classList.add('wrong');
+          allCorrect = false;
+        }
+      }
+
+      if (allCorrect) {
+        score++;
+        correctSinceStep++;
+        if (correctSinceStep >= 2) {
+          digitsCount++;
+          correctSinceStep = 0;
+        }
+        saveBest(score);
+        scoreLabel.textContent = `Score ${score}`;
+        bestLabel.textContent = `Best ${getBest()}`;
+        feedbackTimer = setTimeout(startRound, CORRECT_FEEDBACK_MS);
+      } else {
+        wrongCount++;
+        correctSinceStep = 0;
+        digitsCount = Math.max(MIN_DIGITS, digitsCount - 1);
+        feedbackHint.textContent = `Correct: ${currentTarget}`;
+        feedbackTimer = setTimeout(startRound, WRONG_FEEDBACK_MS);
+      }
+    }
+
+    function endGame() {
+      if (isGameOver) return;
+      isGameOver = true;
+      stopAllTimers();
+      updateTimeDisplay(0);
+      saveBest(score);
+
+      overlayTitle.textContent = "Time's up!";
+      overlayScoreText.textContent = `Score: ${score} (Best: ${getBest()})`;
+      overlayDetailText.textContent = `${score} correct · ${wrongCount} wrong`;
+      gameOverOverlay.classList.remove('hidden');
+    }
+
+    function restartGame() {
+      stopAllTimers();
+      score = 0;
+      wrongCount = 0;
+      correctSinceStep = 0;
+      digitsCount = 4;
+      isGameOver = false;
+      gameOverOverlay.classList.add('hidden');
+
+      sessionEndTime = performance.now() + TOTAL_TIME_MS;
+      updateTimeDisplay(TOTAL_TIME_MS);
+
+      sessionTimer = setInterval(() => {
+        const remaining = sessionEndTime - performance.now();
+        if (remaining <= 0) {
+          endGame();
+        } else {
+          updateTimeDisplay(remaining);
+        }
+      }, 100);
+
+      startRound();
+    }
+
+    document.querySelectorAll('.key-btn').forEach(btn => {
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        handleKeyPress(btn.dataset.key);
+      });
+    });
+
+    refreshBtn.addEventListener('click', restartGame);
+    restartOverlayBtn.addEventListener('click', restartGame);
+
+    restartGame();
+  </script>
+</body>
+</html>
