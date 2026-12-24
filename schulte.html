@@ -395,40 +395,147 @@
   </main>
 
   <script>
-    const gridEl = document.getElementById('grid');
-    const nextLabel = document.getElementById('next-label');
-    const bestLabel = document.getElementById('best-label');
-    const timeLabel = document.getElementById('time-label');
-    const overlay = document.getElementById('overlay');
-    const resultBadge = document.getElementById('result-badge');
-    const finalTimeEl = document.getElementById('final-time');
-    const bestNoteEl = document.getElementById('best-note');
-    const refreshBtn = document.getElementById('refresh-btn');
-    const playAgainBtn = document.getElementById('play-again-btn');
+    (function () {
+      const gridEl = document.getElementById('grid');
+      const nextLabel = document.getElementById('next-label');
+      const bestLabel = document.getElementById('best-label');
+      const timeLabel = document.getElementById('time-label');
+      const overlay = document.getElementById('overlay');
+      const resultBadge = document.getElementById('result-badge');
+      const finalTimeEl = document.getElementById('final-time');
+      const bestNoteEl = document.getElementById('best-note');
+      const refreshBtn = document.getElementById('refresh-btn');
+      const playAgainBtn = document.getElementById('play-again-btn');
 
-    const BEST_KEY = 'schulte_5x5_best';
-    let currentNumber = 1;
-    let startTime = null;
-    let timerInterval = null;
-    let isRunning = false;
+      const BEST_KEY = 'schulte_5x5_best';
+      let currentNumber = 1;
+      let startTime = null;
+      let timerInterval = null;
+      let isRunning = false;
 
-    function getSavedBest() {
-      try {
-        const val = parseFloat(localStorage.getItem(BEST_KEY));
-        return Number.isFinite(val) ? val : null;
-      } catch (e) {
-        return null;
+      function getSavedBest() {
+        try {
+          const val = parseFloat(localStorage.getItem(BEST_KEY));
+          return isFinite(val) ? val : null;
+        } catch (e) {
+          return null;
+        }
       }
-    }
 
-    function saveBest(val) {
-      try {
-        localStorage.setItem(BEST_KEY, String(val));
-      } catch (e) {
-        // Ignore storage errors in restricted browsing modes
+      function saveBest(val) {
+        try {
+          localStorage.setItem(BEST_KEY, String(val));
+        } catch (e) {
+          // Ignore storage errors in restricted browsing modes
+        }
       }
-    }
 
-    function shuffle(arr) {
-      for (let i = arr.length - 1; i > 0; i--) {
-        const j = Math.
+      function shuffle(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const temp = arr[i];
+          arr[i] = arr[j];
+          arr[j] = temp;
+        }
+        return arr;
+      }
+
+      function updateBestDisplay() {
+        const saved = getSavedBest();
+        bestLabel.textContent = saved !== null ? saved.toFixed(1) + 's' : '—';
+      }
+
+      function startTimer() {
+        if (isRunning) return;
+        isRunning = true;
+        startTime = performance.now();
+        timerInterval = setInterval(function () {
+          const elapsed = (performance.now() - startTime) / 1000;
+          timeLabel.textContent = elapsed.toFixed(1) + 's';
+        }, 50);
+      }
+
+      function initGame() {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        startTime = null;
+        isRunning = false;
+        currentNumber = 1;
+
+        nextLabel.textContent = '1';
+        timeLabel.textContent = '0.0s';
+        overlay.classList.add('hidden');
+        updateBestDisplay();
+
+        gridEl.innerHTML = '';
+        const numbers = [];
+        for (let i = 1; i <= 25; i++) {
+          numbers.push(i);
+        }
+        shuffle(numbers);
+
+        numbers.forEach(function (num) {
+          const cell = document.createElement('button');
+          cell.type = 'button';
+          cell.className = 'cell';
+          cell.textContent = String(num);
+          cell.addEventListener('pointerdown', function (e) {
+            e.preventDefault();
+            handleTap(num);
+          });
+          gridEl.appendChild(cell);
+        });
+      }
+
+      function handleTap(num) {
+        if (currentNumber > 25) return;
+
+        if (!isRunning) {
+          startTimer();
+        }
+
+        if (num === currentNumber) {
+          currentNumber++;
+          if (currentNumber > 25) {
+            finishGame();
+          } else {
+            nextLabel.textContent = String(currentNumber);
+          }
+        }
+      }
+
+      function finishGame() {
+        clearInterval(timerInterval);
+        isRunning = false;
+        const elapsed = (performance.now() - startTime) / 1000;
+        const formatted = elapsed.toFixed(1) + 's';
+
+        timeLabel.textContent = formatted;
+        finalTimeEl.textContent = formatted;
+
+        const prevBest = getSavedBest();
+        if (prevBest === null || elapsed < prevBest) {
+          saveBest(elapsed);
+          resultBadge.textContent = prevBest === null ? 'Complete' : 'New Best!';
+          resultBadge.classList.toggle('new-best', prevBest !== null);
+          bestNoteEl.textContent = prevBest === null
+            ? 'First score saved for this device'
+            : 'Previous best: ' + prevBest.toFixed(1) + 's';
+        } else {
+          resultBadge.textContent = 'Complete';
+          resultBadge.classList.remove('new-best');
+          bestNoteEl.textContent = 'Best: ' + prevBest.toFixed(1) + 's';
+        }
+
+        updateBestDisplay();
+        overlay.classList.remove('hidden');
+      }
+
+      refreshBtn.addEventListener('click', initGame);
+      playAgainBtn.addEventListener('click', initGame);
+
+      initGame();
+    })();
+  </script>
+</body>
+</html>
