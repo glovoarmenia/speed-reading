@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Color confusion</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      background-color: #000000;
+      color: #ffffff;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .app-bar {
+      background-color: #1c1c1c;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px 0 8px;
+      border-bottom: 1px solid #2a2a2a;
+    }
+    .app-bar-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .app-bar-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .app-bar h1 { font-size: 1.2rem; font-weight: 500; color: #ffffff; letter-spacing: 0.01em; }
+    .icon-btn {
+      background: transparent;
+      border: none;
+      color: #ffffff;
+      text-decoration: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+    }
+    .icon-btn:active { background-color: rgba(255, 255, 255, 0.12); }
+    .timer-pill {
+      font-size: 0.9rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: #e5e7eb;
+      background-color: #2a2a2a;
+      padding: 4px 10px;
+      border-radius: 999px;
+      min-width: 56px;
+      text-align: center;
+    }
+    .timer-pill.urgent { color: #fecaca; background-color: #7f1d1d; }
+    .score-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      font-size: 0.95rem;
+      font-variant-numeric: tabular-nums;
+      color: #b0b0b0;
+      width: 100%;
+    }
+    .progress-track {
+      flex: 1;
+      height: 6px;
+      background-color: #d4d4d4;
+      border-radius: 3px;
+      margin: 0 14px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      width: 100%;
+      height: 100%;
+      background-color: #f6d56f;
+      transform-origin: left center;
+      transform: scaleX(0);
+      transition: transform 0.2s ease;
+    }
+    .main-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 44px;
+      padding: 24px 20px 44px 20px;
+      width: 100%;
+      max-width: 440px;
+      margin: 0 auto;
+    }
+    .prompt-card {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1.55 / 1;
+      min-height: 200px;
+      background-color: #1f1f1f;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      transition: box-shadow 0.15s ease;
+    }
+    .prompt-card.flash-correct { box-shadow: inset 0 0 0 3px #4caf50; }
+    .prompt-card.flash-wrong { box-shadow: inset 0 0 0 3px #e53935; }
+    .word-display {
+      font-size: clamp(2.6rem, 12vw, 3.6rem);
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      text-align: center;
+    }
+    .pie-timer {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background-color: #6f6f6f;
+      overflow: hidden;
+    }
+    .pie-timer svg { width: 100%; height: 100%; display: block; transform: rotate(-90deg); }
+    .hint-text {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #6b7280;
+      white-space: nowrap;
+    }
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      width: 100%;
+    }
+    .option-btn {
+      appearance: none;
+      -webkit-appearance: none;
+      height: 58px;
+      background-color: #8b93d9;
+      color: #111322;
+      border: none;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 1.02rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.08s ease, background-color 0.12s ease;
+    }
+    .option-btn:active { transform: scale(0.97); }
+    .option-btn:disabled { cursor: default; }
+    .option-btn.correct { background-color: #66bb6a; color: #071908; }
+    .option-btn.wrong { background-color: #e57373; color: #240909; }
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(0, 0, 0, 0.92);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      z-index: 20;
+      text-align: center;
+      padding: 24px;
+    }
+    .overlay.hidden { display: none; }
+    .overlay h2 { font-size: 1.75rem; font-weight: 600; color: #ffffff; }
+    .overlay .score-summary { font-size: 1.3rem; color: #e2e8f0; font-variant-numeric: tabular-nums; }
+    .overlay .detail-summary { font-size: 0.95rem; color: #9ca3af; margin-bottom: 6px; }
+    .overlay-actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+    .restart-btn {
+      padding: 12px 28px;
+      background-color: #8b93d9;
+      color: #111322;
+      border: none;
+      border-radius: 6px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .menu-link {
+      padding: 12px 24px;
+      background-color: #1f1f1f;
+      color: #e5e7eb;
+      border: 1px solid #3f3f46;
+      border-radius: 6px;
+      font-size: 1rem;
+      font-weight: 500;
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <header class="app-bar">
+    <div class="app-bar-left">
+      <a class="icon-btn" href="index.html" aria-label="Back to menu">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M19 12H5"/>
+          <path d="M12 19l-7-7 7-7"/>
+        </svg>
+      </a>
+      <h1>Color confusion</h1>
+    </div>
+    <div class="app-bar-right">
+      <span class="timer-pill" id="time-label">40.0s</span>
+      <button type="button" class="icon-btn" id="refresh-btn" aria-label="Restart">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M17.65 6.35A7.958 7.958 0 0012 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0112 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="score-bar">
+    <span id="score-label">Score 0</span>
+    <div class="progress-track">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+    <span id="best-label">Best —</span>
+  </div>
+
+  <main class="main-container">
+    <div class="prompt-card" id="prompt-card">
+      <span class="hint-text">Tap the ink color</span>
+      <div class="word-display" id="word-display">Red</div>
+      <div class="pie-timer" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <circle id="pie-circle" cx="12" cy="12" r="6" fill="none" stroke="#f6d56f" stroke-width="12" stroke-dasharray="37.7 37.7" stroke-dashoffset="0"/>
+        </svg>
+      </div>
+    </div>
+
+    <div class="options-grid" id="options-grid"></div>
+  </main>
+
+  <div class="overlay hidden" id="overlay">
+    <h2>Time's up!</h2>
+    <div class="score-summary" id="overlay-score">Score: 0 (Best: 0)</div>
+    <div class="detail-summary" id="overlay-detail"></div>
+    <div class="overlay-actions">
+      <button type="button" class="restart-btn" id="play-again-btn">Play again</button>
+      <a class="menu-link" href="index.html">Menu</a>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var COLORS = [
+        { name: 'Red', hex: '#e53935' },
+        { name: 'Orange', hex: '#fb923c' },
+        { name: 'Yellow', hex: '#facc15' },
+        { name: 'Green', hex: '#4ade80' },
+        { name: 'Blue', hex: '#38bdf8' },
+        { name: 'Purple', hex: '#c084fc' },
+        { name: 'Pink', hex: '#f472b6' }
+      ];
+      var BEST_KEY = 'color_confusion_best';
+      var TOTAL_TIME_MS = 40000;
+      var GOAL_SCORE = 30;
+      var PIE_CIRC = 2 * Math.PI * 6;
+
+      var scoreLabel = document.getElementById('score-label');
+      var bestLabel = document.getElementById('best-label');
+      var timeLabel = document.getElementById('time-label');
+      var progressFill = document.getElementById('progress-fill');
+      var promptCard = document.getElementById('prompt-card');
+      var wordDisplay = document.getElementById('word-display');
+      var pieCircle = document.getElementById('pie-circle');
+      var optionsGrid = document.getElementById('options-grid');
+      var refreshBtn = document.getElementById('refresh-btn');
+      var overlay = document.getElementById('overlay');
+      var overlayScore = document.getElementById('overlay-score');
+      var overlayDetail = document.getElementById('overlay-detail');
+      var playAgainBtn = document.getElementById('play-again-btn');
+
+      var score = 0;
+      var correctCount = 0;
+      var wrongCount = 0;
+      var currentInkName = '';
+      var lastInkName = '';
+      var isLocked = false;
+      var isGameOver = false;
+      var sessionEnd = 0;
+      var questionStart = 0;
+      var questionLimitMs = 3500;
+      var rafId = null;
+      var nextTimer = null;
+
+      function getBest() {
+        try {
+          var v = parseInt(localStorage.getItem(BEST_KEY) || '', 10);
+          return isFinite(v) ? v : null;
+        } catch (e) { return null; }
+      }
+      function saveBest(val) {
+        try {
+          var cur = getBest();
+          if (cur === null || val > cur) {
+            localStorage.setItem(BEST_KEY, String(val));
+          }
+        } catch (e) {}
+      }
+      function updateHud() {
+        scoreLabel.textContent = 'Score ' + score;
+        var b = getBest();
+        bestLabel.textContent = b !== null ? 'Best ' + b : 'Best —';
+        var ratio = Math.max(0, Math.min(1, score / GOAL_SCORE));
+        progressFill.style.transform = 'scaleX(' + ratio.toFixed(3) + ')';
+      }
+      function shuffle(arr) {
+        var copy = arr.slice();
+        for (var i = copy.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var tmp = copy[i];
+          copy[i] = copy[j];
+          copy[j] = tmp;
+        }
+        return copy;
+      }
+      function nextRound() {
+        if (isGameOver) return;
+        clearTimeout(nextTimer);
+        promptCard.classList.remove('flash-correct', 'flash-wrong');
+        isLocked = false;
+
+        var inkPool = COLORS.filter(function (c) { return c.name !== lastInkName; });
+        var inkColor = inkPool[Math.floor(Math.random() * inkPool.length)];
+        lastInkName = inkColor.name;
+        currentInkName = inkColor.name;
+
+        var otherColors = shuffle(COLORS.filter(function (c) { return c.name !== inkColor.name; }));
+        var useConflictingWord = Math.random() < 0.9;
+        var wordColor = useConflictingWord ? otherColors[0] : inkColor;
+
+        wordDisplay.textContent = wordColor.name;
+        wordDisplay.style.color = inkColor.hex;
+
+        var choiceNames = [inkColor.name];
+        if (wordColor.name !== inkColor.name) choiceNames.push(wordColor.name);
+        for (var i = 0; i < otherColors.length && choiceNames.length < 4; i++) {
+          if (choiceNames.indexOf(otherColors[i].name) === -1) {
+            choiceNames.push(otherColors[i].name);
+          }
+        }
+        choiceNames = shuffle(choiceNames);
+
+        optionsGrid.innerHTML = '';
+        for (var k = 0; k < choiceNames.length; k++) {
+          (function (name) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'option-btn';
+            btn.textContent = name.toUpperCase();
+            btn.addEventListener('pointerdown', function (e) {
+              e.preventDefault();
+              handleChoice(btn, name);
+            });
+            optionsGrid.appendChild(btn);
+          })(choiceNames[k]);
+        }
+
+        questionLimitMs = Math.max(1800, 3500 - score * 50);
+        questionStart = performance.now();
+      }
+      function finishQuestion(selectedBtn, isCorrect) {
+        if (isLocked || isGameOver) return;
+        isLocked = true;
+        var btns = optionsGrid.querySelectorAll('.option-btn');
+        for (var i = 0; i < btns.length; i++) {
+          btns[i].disabled = true;
+          if (btns[i].textContent === currentInkName.toUpperCase()) {
+            btns[i].classList.add('correct');
+          }
+        }
+        if (isCorrect) {
+          score++;
+          correctCount++;
+          saveBest(score);
+          promptCard.classList.add('flash-correct');
+        } else {
+          wrongCount++;
+          if (selectedBtn) selectedBtn.classList.add('wrong');
+          promptCard.classList.add('flash-wrong');
+        }
+        updateHud();
+        nextTimer = setTimeout(nextRound, isCorrect ? 220 : 520);
+      }
+      function handleChoice(btn, name) {
+        finishQuestion(btn, name === currentInkName);
+      }
+      function tick() {
+        if (isGameOver) return;
+        var now = performance.now();
+        var remaining = Math.max(0, sessionEnd - now);
+        timeLabel.textContent = (remaining / 1000).toFixed(1) + 's';
+        timeLabel.classList.toggle('urgent', remaining <= 5000);
+
+        if (!isLocked) {
+          var qElapsed = now - questionStart;
+          var qFrac = Math.max(0, Math.min(1, qElapsed / questionLimitMs));
+          pieCircle.style.strokeDashoffset = (PIE_CIRC * qFrac).toFixed(2);
+          if (qElapsed >= questionLimitMs) {
+            finishQuestion(null, false);
+          }
+        }
+
+        if (remaining <= 0) {
+          endGame();
+          return;
+        }
+        rafId = requestAnimationFrame(tick);
+      }
+      function endGame() {
+        isGameOver = true;
+        cancelAnimationFrame(rafId);
+        clearTimeout(nextTimer);
+        saveBest(score);
+        updateHud();
+        timeLabel.textContent = '0.0s';
+        overlayScore.textContent = 'Score: ' + score + ' (Best: ' + getBest() + ')';
+        overlayDetail.textContent = correctCount + ' correct · ' + wrongCount + ' missed';
+        overlay.classList.remove('hidden');
+      }
+      function startGame() {
+        cancelAnimationFrame(rafId);
+        clearTimeout(nextTimer);
+        score = 0;
+        correctCount = 0;
+        wrongCount = 0;
+        isGameOver = false;
+        isLocked = false;
+        overlay.classList.add('hidden');
+        sessionEnd = performance.now() + TOTAL_TIME_MS;
+        updateHud();
+        nextRound();
+        rafId = requestAnimationFrame(tick);
+      }
+      refreshBtn.addEventListener('click', startGame);
+      playAgainBtn.addEventListener('click', startGame);
+      startGame();
+    })();
+  </script>
+</body>
+</html>
