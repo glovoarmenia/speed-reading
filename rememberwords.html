@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Remember words</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      background-color: #000000;
+      color: #ffffff;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .app-bar {
+      background-color: #1c1c1c;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px 0 8px;
+      border-bottom: 1px solid #2a2a2a;
+    }
+    .app-bar-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .app-bar-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .app-bar h1 { font-size: 1.2rem; font-weight: 500; color: #ffffff; letter-spacing: 0.01em; }
+    .icon-btn {
+      background: transparent;
+      border: none;
+      color: #ffffff;
+      text-decoration: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+    }
+    .icon-btn:active { background-color: rgba(255, 255, 255, 0.12); }
+    .timer-pill {
+      font-size: 0.9rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: #e5e7eb;
+      background-color: #2a2a2a;
+      padding: 4px 10px;
+      border-radius: 999px;
+      min-width: 56px;
+      text-align: center;
+    }
+    .timer-pill.urgent { color: #fecaca; background-color: #7f1d1d; }
+    .score-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      font-size: 0.95rem;
+      font-variant-numeric: tabular-nums;
+      color: #b0b0b0;
+      width: 100%;
+    }
+    .progress-track {
+      flex: 1;
+      height: 6px;
+      background-color: #d4d4d4;
+      border-radius: 3px;
+      margin: 0 14px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      width: 100%;
+      height: 100%;
+      background-color: #f6d56f;
+      transform-origin: left center;
+      transform: scaleX(0);
+      transition: transform 0.25s ease;
+    }
+    .main-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 20px 14px 36px 14px;
+      width: 100%;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+    .top-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 170px;
+      width: 100%;
+    }
+    .ready-ring {
+      width: 120px;
+      height: 120px;
+    }
+    .ready-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+    .flash-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      width: 100%;
+    }
+    .flash-chip {
+      background-color: #141414;
+      border: 1px solid #232323;
+      border-radius: 6px;
+      height: 50px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(0.76rem, 3.3vw, 0.95rem);
+      font-weight: 500;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #c8c8c8;
+      padding: 0 6px;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .flash-chip.span-full { grid-column: 1 / -1; }
+    .chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+    }
+    .picked-chip {
+      padding: 10px 14px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      text-transform: lowercase;
+    }
+    .picked-chip.correct { background-color: #7cc47f; color: #0b240c; }
+    .picked-chip.wrong { background-color: #e57373; color: #2a0a0a; }
+    .missed-hint {
+      min-height: 22px;
+      margin-top: 14px;
+      font-size: 0.88rem;
+      color: #f6d56f;
+      text-align: center;
+      letter-spacing: 0.02em;
+    }
+    .choice-label {
+      font-size: 0.82rem;
+      color: #9ca3af;
+      text-align: center;
+      margin-bottom: 12px;
+      min-height: 18px;
+    }
+    .choices-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      width: 100%;
+    }
+    .choice-btn {
+      appearance: none;
+      -webkit-appearance: none;
+      height: 54px;
+      background-color: #8b93d9;
+      color: #111322;
+      border: none;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: clamp(0.74rem, 3.2vw, 0.92rem);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 0 4px;
+      cursor: pointer;
+      white-space: nowrap;
+      touch-action: manipulation;
+      transition: transform 0.08s ease;
+    }
+    .choice-btn:active { transform: scale(0.96); }
+    .choice-btn.span-full { grid-column: 1 / -1; }
+    .choice-btn.used { visibility: hidden; pointer-events: none; }
+    .hidden { display: none !important; }
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(0, 0, 0, 0.92);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      z-index: 20;
+      text-align: center;
+      padding: 24px;
+    }
+    .overlay.hidden { display: none; }
+    .overlay h2 { font-size: 1.75rem; font-weight: 600; color: #ffffff; }
+    .overlay .score-summary { font-size: 1.3rem; color: #e2e8f0; font-variant-numeric: tabular-nums; }
+    .overlay .detail-summary { font-size: 0.95rem; color: #9ca3af; margin-bottom: 6px; }
+    .overlay-actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+    .restart-btn {
+      padding: 12px 28px;
+      background-color: #8b93d9;
+      color: #111322;
+      border: none;
+      border-radius: 6px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .menu-link {
+      padding: 12px 24px;
+      background-color: #1f1f1f;
+      color: #e5e7eb;
+      border: 1px solid #3f3f46;
+      border-radius: 6px;
+      font-size: 1rem;
+      font-weight: 500;
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <header class="app-bar">
+    <div class="app-bar-left">
+      <a class="icon-btn" href="index.html" aria-label="Back to menu">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M19 12H5"/>
+          <path d="M12 19l-7-7 7-7"/>
+        </svg>
+      </a>
+      <h1>Remember words</h1>
+    </div>
+    <div class="app-bar-right">
+      <span class="timer-pill" id="time-label">60.0s</span>
+      <button type="button" class="icon-btn" id="refresh-btn" aria-label="Restart">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M17.65 6.35A7.958 7.958 0 0012 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0112 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="score-bar">
+    <span id="score-label">Score 0</span>
+    <div class="progress-track">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+    <span id="best-label">Best —</span>
+  </div>
+
+  <main class="main-container">
+    <div class="top-stage">
+      <div class="ready-ring" id="ready-ring">
+        <svg viewBox="0 0 120 120">
+          <circle cx="60" cy="60" r="48" fill="none" stroke="#1e2430" stroke-width="10"/>
+          <circle id="ring-arc" cx="60" cy="60" r="48" fill="none" stroke="#f6d56f" stroke-width="10" stroke-linecap="round" stroke-dasharray="301.59" stroke-dashoffset="301.59"/>
+        </svg>
+      </div>
+      <div class="flash-grid hidden" id="flash-grid"></div>
+      <div class="chips-row hidden" id="chips-row"></div>
+      <div class="missed-hint" id="missed-hint"></div>
+    </div>
+
+    <div>
+      <div class="choice-label" id="choice-label"></div>
+      <div class="choices-grid" id="choices-grid"></div>
+    </div>
+  </main>
+
+  <div class="overlay hidden" id="overlay">
+    <h2>Time's up!</h2>
+    <div class="score-summary" id="overlay-score">Score: 0 (Best: 0)</div>
+    <div class="detail-summary" id="overlay-detail"></div>
+    <div class="overlay-actions">
+      <button type="button" class="restart-btn" id="play-again-btn">Play again</button>
+      <a class="menu-link" href="index.html">Menu</a>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var WORDS = [
+        "ABLE", "AREA", "ARMY", "BACK", "BALL", "BAND", "BANK", "BASE",
+        "BEACH", "BEAR", "BEAT", "BELL", "BELT", "BEST", "BIKE", "BIRD",
+        "BLUE", "BOAT", "BODY", "BONE", "BOOK", "BOTH", "BOWL", "BRAIN",
+        "BREAD", "BRICK", "BRIEF", "BRING", "BRUSH", "BUILD", "BUSY", "CABIN",
+        "CAKE", "CALL", "CALM", "CAMP", "CANDY", "CARD", "CARE", "CASE",
+        "CASH", "CAST", "CAVE", "CELL", "CHAIR", "CHALK", "CHART", "CHAT",
+        "CHEF", "CHESS", "CHILD", "CITY", "CLASS", "CLAY", "CLEAN", "CLEAR",
+        "CLIMB", "CLOCK", "CLOSE", "CLOUD", "CLUB", "COAST", "COAT", "CODE",
+        "COIN", "COLD", "COLOR", "COME", "COOK", "COOL", "COPY", "CORAL",
+        "CORE", "CORN", "COST", "COUCH", "COUNT", "CRAFT", "CREAM", "CREW",
+        "CROSS", "CROWN", "CUBE", "CURVE", "CYCLE", "DANCE", "DARK", "DATA",
+        "DATE", "DAWN", "DEAL", "DECK", "DEEP", "DEER", "DESK", "DIAL",
+        "DIET", "DISH", "DOCK", "DOOR", "DOWN", "DRAFT", "DRAW", "DREAM",
+        "DRESS", "DRINK", "DRIVE", "DROP", "DRUM", "DUCK", "DUSK", "DUST",
+        "DUTY", "EACH", "EAGLE", "EARLY", "EARTH", "EAST", "EASY", "ECHO",
+        "EDGE", "EMPTY", "ENTRY", "EQUAL", "EVENT", "EVERY", "EXACT", "EYES",
+        "FACE", "FACT", "FAIR", "FALL", "FAME", "FARM", "FAST", "FEAST",
+        "FIELD", "FILE", "FILL", "FILM", "FIND", "FINE", "FIRE", "FIRM",
+        "FISH", "FIVE", "FLAG", "FLAME", "FLASH", "FLAT", "FLOAT", "FLOOR",
+        "FLOW", "FOCUS", "FOLD", "FOOD", "FOOT", "FORCE", "FORM", "FOUR",
+        "FRAME", "FREE", "FRESH", "FRONT", "FROST", "FRUIT", "FULL", "FUND",
+        "GAME", "GATE", "GIFT", "GIRL", "GIVE", "GLAD", "GLASS", "GLOBE",
+        "GLOVE", "GOAL", "GOLD", "GOOD", "GRACE", "GRADE", "GRAIN", "GRAND",
+        "GRANT", "GRAPE", "GRAPH", "GRASS", "GREAT", "GREEN", "GRID", "GROUP",
+        "GROW", "GUARD", "GUESS", "GUIDE", "HABIT", "HALF", "HALL", "HAND",
+        "HAPPY", "HARD", "HAVE", "HEAD", "HEAL", "HEAR", "HEART", "HEAT",
+        "HEAVY", "HELP", "HERE", "HERO", "HIGH", "HILL", "HINT", "HOLD",
+        "HOME", "HONEY", "HOPE", "HORSE", "HOTEL", "HOUR", "HOUSE", "HUGE",
+        "IDEA", "IMAGE", "INDEX", "INNER", "INPUT", "IRON", "ISSUE", "ITEM",
+        "JOIN", "JOKE", "JUDGE", "JUICE", "JUMP", "JUNE", "JUST", "KEEP",
+        "KIND", "KING", "KITE", "KNOW", "LABEL", "LAKE", "LAMP", "LAND",
+        "LANE", "LARGE", "LASER", "LAST", "LATE", "LAUGH", "LAYER", "LEAD",
+        "LEAF", "LEARN", "LEFT", "LEMON", "LENS", "LESS", "LEVEL", "LIFE",
+        "LIFT", "LIGHT", "LIKE", "LIMIT", "LINE", "LINK", "LION", "LIST",
+        "LIVE", "LOAD", "LOCAL", "LOCK", "LOGIC", "LONG", "LOOK", "LOOP",
+        "LOVE", "LUCK", "LUNCH", "MAGIC", "MAIL", "MAIN", "MAKE", "MALL",
+        "MANY", "MARCH", "MARK", "MATCH", "MEAL", "MEAN", "MEET", "MEMO",
+        "MENU", "METAL", "METER", "MILE", "MILK", "MIND", "MINE", "MINT",
+        "MISS", "MODE", "MODEL", "MONEY", "MONTH", "MOOD", "MOON", "MORE",
+        "MOST", "MOTOR", "MOUNT", "MOUSE", "MOVE", "MOVIE", "MUSIC", "NAME",
+        "NEAR", "NEAT", "NEED", "NEST", "NEWS", "NEXT", "NICE", "NIGHT",
+        "NINE", "NODE", "NOISE", "NOON", "NORTH", "NOTE", "NOVEL", "NURSE",
+        "OCEAN", "OFFER", "ONION", "ONLY", "OPEN", "ORBIT", "ORDER", "OTHER",
+        "OVEN", "OVER", "OWNER", "PACE", "PACK", "PAGE", "PAINT", "PAIR",
+        "PANEL", "PAPER", "PARK", "PART", "PARTY", "PASS", "PAST", "PATH",
+        "PAUSE", "PEACE", "PEACH", "PEAK", "PEARL", "PHASE", "PHONE", "PHOTO",
+        "PIANO", "PICK", "PIECE", "PILOT", "PINE", "PINK", "PITCH", "PLACE",
+        "PLAIN", "PLAN", "PLANE", "PLANT", "PLATE", "PLAY", "PLUS", "POEM",
+        "POINT", "POND", "POOL", "PORT", "POST", "POWER", "PRESS", "PRICE",
+        "PRIDE", "PRIME", "PRINT", "PRIZE", "PROOF", "PROUD", "PULSE", "PURE",
+        "PUSH", "QUEEN", "QUEST", "QUICK", "QUIET", "QUIZ", "RACE", "RADIO",
+        "RAIN", "RANGE", "RAPID", "RATE", "RATIO", "REACH", "READ", "READY",
+        "REAL", "RELAY", "REPLY", "RESET", "REST", "RICE", "RICH", "RIDE",
+        "RIGHT", "RING", "RISE", "RISK", "RIVER", "ROAD", "ROBOT", "ROCK",
+        "ROLE", "ROLL", "ROOF", "ROOM", "ROOT", "ROPE", "ROSE", "ROUND",
+        "ROUTE", "ROYAL", "RULE", "RULER", "SAFE", "SAIL", "SALAD", "SALE",
+        "SALT", "SAME", "SAND", "SAVE", "SCALE", "SCENE", "SCOPE", "SCORE",
+        "SCOUT", "SEAL", "SEAT", "SEED", "SEEK", "SEEM", "SELF", "SELL",
+        "SEND", "SENSE", "SERVE", "SHADE", "SHAKE", "SHAPE", "SHARE", "SHARK",
+        "SHARP", "SHEET", "SHELF", "SHELL", "SHIFT", "SHINE", "SHIP", "SHIRT",
+        "SHOE", "SHOP", "SHORE", "SHORT", "SHOW", "SIDE", "SIGHT", "SIGN",
+        "SILK", "SING", "SITE", "SIZE", "SKILL", "SLEEP", "SLICE", "SLIDE",
+        "SLOW", "SMART", "SMILE", "SNOW", "SOAP", "SOFT", "SOIL", "SOLAR",
+        "SOLID", "SOLVE", "SOME", "SONG", "SOON", "SORT", "SOUL", "SOUND",
+        "SOUP", "SOUTH", "SPACE", "SPARK", "SPEAK", "SPEED", "SPELL", "SPICE",
+        "SPOON", "SPORT", "SPOT", "STACK", "STAFF", "STAGE", "STAIR", "STAMP",
+        "STAND", "STAR", "START", "STATE", "STAY", "STEAM", "STEEL", "STEP",
+        "STICK", "STILL", "STONE", "STOP", "STORE", "STORM", "STORY", "STOVE",
+        "STUDY", "STYLE", "SUGAR", "SUIT", "SUNNY", "SUPER", "SURE", "SWAN",
+        "SWIM", "SWING", "TABLE", "TAIL", "TAKE", "TALE", "TALK", "TALL",
+        "TASK", "TASTE", "TASTY", "TAXI", "TEACH", "TEAM", "TELL", "TEMPO",
+        "TENT", "TERM", "TEST", "TEXT", "THAT", "THEME", "THEN", "THICK",
+        "THIN", "THINK", "THIS", "THREE", "TIDE", "TILE", "TIME", "TIMER",
+        "TINY", "TITLE", "TOAST", "TODAY", "TOKEN", "TOLD", "TONE", "TOOL",
+        "TOPIC", "TORCH", "TOTAL", "TOUCH", "TOUR", "TOWER", "TOWN", "TRACE",
+        "TRACK", "TRADE", "TRAIL", "TRAIN", "TRAY", "TREE", "TREND", "TRIAL",
+        "TRICK", "TRIP", "TRUCK", "TRUE", "TRUST", "TRUTH", "TULIP", "TUNE",
+        "TURN", "TWIN", "TYPE", "UNIT", "UNITY", "UNTIL", "UPPER", "URBAN",
+        "USUAL", "VALID", "VALUE", "VASE", "VAST", "VIEW", "VISIT", "VITAL",
+        "VIVID", "VOICE", "VOTE", "WAIT", "WAKE", "WALK", "WALL", "WANT",
+        "WARM", "WATCH", "WATER", "WAVE", "WEAR", "WEEK", "WELL", "WEST",
+        "WHALE", "WHAT", "WHEAT", "WHEEL", "WHEN", "WHERE", "WHICH", "WHITE",
+        "WHOLE", "WIDE", "WILD", "WILL", "WIND", "WING", "WIRE", "WISE",
+        "WISH", "WITH", "WOLF", "WOOD", "WORD", "WORK", "WORLD", "WORTH",
+        "WRAP", "WRITE", "YARD", "YARN", "YEAR", "YIELD", "YOGA", "YOUNG",
+        "YOUR", "YOUTH", "ZERO", "ZONE", "ZOOM", "ALARM", "ALMOST", "ANSWER",
+        "BRIDGE", "BRIGHT", "BUTTON", "CAMERA", "CANDLE", "CARPET", "CASTLE", "CENTER",
+        "CIRCLE", "COFFEE", "COMMON", "CORNER", "COTTON", "COURSE", "CREATE", "CREDIT",
+        "DESIGN", "DINNER", "DOCTOR", "DRIVER", "ENERGY", "ENGINE", "ESCAPE", "FABRIC",
+        "FAMILY", "FLIGHT", "FLOWER", "FOREST", "FRIEND", "FUTURE", "GARDEN", "GLOBAL",
+        "GOLDEN", "GROUND", "GROWTH", "GUITAR", "HANDLE", "HEALTH", "HIDDEN", "HONEST",
+        "ISLAND", "JACKET", "JUNGLE", "KITCHEN", "LADDER", "LEADER", "LESSON", "LETTER",
+        "LIQUID", "LISTEN", "MARKET", "MASTER", "MEMORY", "METHOD", "MIDDLE", "MINUTE",
+        "MIRROR", "MODERN", "MOMENT", "MOTION", "MYSELF", "NATURE", "NEARLY", "NEEDLE",
+        "NORMAL", "NOTICE", "NUMBER", "OBJECT", "OFFICE", "ORANGE", "ORIGIN", "PACKET",
+        "PALACE", "PARENT", "PEOPLE", "PERIOD", "PERSON", "PICTURE", "PLANET", "PLAYER",
+        "POCKET", "POLICE", "PORTAL", "POSTER", "PREFIX", "PROFIT", "PUBLIC", "PURPLE",
+        "PUZZLE", "RABBIT", "REASON", "RECORD", "REGION", "REPEAT", "REPORT", "RESULT",
+        "RETURN", "REWARD", "RHYTHM", "RIBBON", "ROCKET", "SAMPLE", "SCHOOL", "SCREEN",
+        "SEARCH", "SEASON", "SECOND", "SECRET", "SELECT", "SENIOR", "SHADOW", "SHIELD",
+        "SIGNAL", "SILVER", "SIMPLE", "SINGLE", "SISTER", "SMOOTH", "SOURCE", "SPIRIT",
+        "SPRING", "SQUARE", "STABLE", "STREAM", "STREET", "STRING", "STRONG", "STUDIO",
+        "SUMMER", "SUNSET", "SUPPLY", "SWITCH", "SYMBOL", "SYSTEM", "TABLET", "TARGET",
+        "TEMPLE", "THREAD", "TICKET", "TRAVEL", "UNIQUE", "UNITED", "UPDATE", "VALLEY",
+        "VECTOR", "VELVET", "VISION", "VOLUME", "WINDOW", "WINTER", "WONDER", "WRITER",
+        "YELLOW"
+      ];
+      var BEST_KEY = 'remember_words_best';
+      var TOTAL_TIME_MS = 60000;
+      var GOAL_SCORE = 30;
+      var READY_MS = 1000;
+      var RING_CIRC = 2 * Math.PI * 48;
+
+      var scoreLabel = document.getElementById('score-label');
+      var bestLabel = document.getElementById('best-label');
+      var timeLabel = document.getElementById('time-label');
+      var progressFill = document.getElementById('progress-fill');
+      var readyRing = document.getElementById('ready-ring');
+      var ringArc = document.getElementById('ring-arc');
+      var flashGrid = document.getElementById('flash-grid');
+      var chipsRow = document.getElementById('chips-row');
+      var missedHint = document.getElementById('missed-hint');
+      var choiceLabel = document.getElementById('choice-label');
+      var choicesGrid = document.getElementById('choices-grid');
+      var refreshBtn = document.getElementById('refresh-btn');
+      var overlay = document.getElementById('overlay');
+      var overlayScore = document.getElementById('overlay-score');
+      var overlayDetail = document.getElementById('overlay-detail');
+      var playAgainBtn = document.getElementById('play-again-btn');
+
+      var score = 0;
+      var totalCorrect = 0;
+      var totalWrong = 0;
+      var targetCount = 4;
+      var targets = [];
+      var picked = [];
+      var phase = 'idle';
+      var isGameOver = false;
+      var sessionEnd = 0;
+      var sessionTimer = null;
+      var stageTimer = null;
+      var ringRaf = null;
+
+      function getBest() {
+        try {
+          var v = parseInt(localStorage.getItem(BEST_KEY) || '', 10);
+          return isFinite(v) ? v : null;
+        } catch (e) { return null; }
+      }
+      function saveBest(val) {
+        try {
+          var cur = getBest();
+          if (cur === null || val > cur) {
+            localStorage.setItem(BEST_KEY, String(val));
+          }
+        } catch (e) {}
+      }
+      function updateHud() {
+        scoreLabel.textContent = 'Score ' + score;
+        var b = getBest();
+        bestLabel.textContent = b !== null ? 'Best ' + b : 'Best —';
+        progressFill.style.transform = 'scaleX(' + Math.max(0, Math.min(1, score / GOAL_SCORE)).toFixed(3) + ')';
+      }
+      function shuffle(arr) {
+        var copy = arr.slice();
+        for (var i = copy.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var tmp = copy[i];
+          copy[i] = copy[j];
+          copy[j] = tmp;
+        }
+        return copy;
+      }
+      function clearRoundTimers() {
+        clearTimeout(stageTimer);
+        cancelAnimationFrame(ringRaf);
+      }
+      function startSessionClock() {
+        clearInterval(sessionTimer);
+        sessionEnd = performance.now() + TOTAL_TIME_MS;
+        timeLabel.textContent = '60.0s';
+        timeLabel.classList.remove('urgent');
+        sessionTimer = setInterval(function () {
+          var rem = sessionEnd - performance.now();
+          if (rem <= 0) {
+            endGame();
+          } else {
+            timeLabel.textContent = (rem / 1000).toFixed(1) + 's';
+            timeLabel.classList.toggle('urgent', rem <= 10000);
+          }
+        }, 100);
+      }
+      function playReadyRing(done) {
+        phase = 'ready';
+        readyRing.classList.remove('hidden');
+        flashGrid.classList.add('hidden');
+        chipsRow.classList.add('hidden');
+        choicesGrid.innerHTML = '';
+        choiceLabel.textContent = '';
+        missedHint.textContent = '';
+        ringArc.style.strokeDashoffset = RING_CIRC;
+        var start = performance.now();
+        function frame(now) {
+          if (isGameOver) return;
+          var p = Math.min(1, (now - start) / READY_MS);
+          ringArc.style.strokeDashoffset = (RING_CIRC * (1 - p)).toFixed(2);
+          if (p < 1) {
+            ringRaf = requestAnimationFrame(frame);
+          } else {
+            readyRing.classList.add('hidden');
+            done();
+          }
+        }
+        ringRaf = requestAnimationFrame(frame);
+      }
+      function startRound() {
+        if (isGameOver) return;
+        clearRoundTimers();
+        picked = [];
+        missedHint.textContent = '';
+        chipsRow.innerHTML = '';
+        chipsRow.classList.add('hidden');
+        choicesGrid.innerHTML = '';
+        choiceLabel.textContent = 'Memorize these ' + targetCount + ' words';
+
+        var pool = shuffle(WORDS);
+        targets = pool.slice(0, targetCount);
+        var distractors = pool.slice(targetCount, targetCount + (targetCount - 1));
+        var allChoices = shuffle(targets.concat(distractors));
+
+        flashGrid.innerHTML = '';
+        for (var i = 0; i < targets.length; i++) {
+          var box = document.createElement('div');
+          box.className = 'flash-chip';
+          if (targets.length % 3 === 1 && i === targets.length - 1) {
+            box.classList.add('span-full');
+          }
+          box.textContent = targets[i];
+          flashGrid.appendChild(box);
+        }
+        phase = 'flash';
+        flashGrid.classList.remove('hidden');
+
+        var flashMs = 1700 + targetCount * 220;
+        stageTimer = setTimeout(function () {
+          if (isGameOver) return;
+          flashGrid.classList.add('hidden');
+          stageTimer = setTimeout(function () {
+            if (isGameOver) return;
+            showChoices(allChoices);
+          }, 280);
+        }, flashMs);
+      }
+      function showChoices(allChoices) {
+        phase = 'pick';
+        chipsRow.classList.remove('hidden');
+        choiceLabel.textContent = 'Pick ' + targetCount + ' words you saw';
+        choicesGrid.innerHTML = '';
+        for (var i = 0; i < allChoices.length; i++) {
+          (function (word, idx) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'choice-btn';
+            if (allChoices.length % 3 === 1 && idx === allChoices.length - 1) {
+              btn.classList.add('span-full');
+            }
+            btn.textContent = word;
+            btn.addEventListener('click', function () { handlePick(btn, word); });
+            choicesGrid.appendChild(btn);
+          })(allChoices[i], i);
+        }
+      }
+      function handlePick(btn, word) {
+        if (phase !== 'pick' || isGameOver || btn.classList.contains('used')) return;
+        btn.classList.add('used');
+        var isRight = targets.indexOf(word) !== -1;
+        picked.push({ word: word, ok: isRight });
+
+        var chip = document.createElement('span');
+        chip.className = 'picked-chip ' + (isRight ? 'correct' : 'wrong');
+        chip.textContent = word.toLowerCase();
+        chipsRow.appendChild(chip);
+
+        var left = targetCount - picked.length;
+        if (left > 0) {
+          choiceLabel.textContent = 'Pick ' + left + ' more word' + (left === 1 ? '' : 's');
+          return;
+        }
+
+        phase = 'feedback';
+        choiceLabel.textContent = '';
+        var roundRight = 0;
+        var roundWrong = 0;
+        for (var i = 0; i < picked.length; i++) {
+          if (picked[i].ok) roundRight++;
+          else roundWrong++;
+        }
+        totalCorrect += roundRight;
+        totalWrong += roundWrong;
+
+        var net = Math.max(0, roundRight - roundWrong);
+        if (net > 0) {
+          score += net;
+          saveBest(score);
+        }
+        updateHud();
+
+        var missed = [];
+        for (var t = 0; t < targets.length; t++) {
+          var found = false;
+          for (var p = 0; p < picked.length; p++) {
+            if (picked[p].word === targets[t]) { found = true; break; }
+          }
+          if (!found) missed.push(targets[t].toLowerCase());
+        }
+        if (missed.length > 0) {
+          missedHint.textContent = 'Missed: ' + missed.join(', ');
+        }
+
+        if (roundWrong === 0) {
+          targetCount = Math.min(6, targetCount + 1);
+        } else if (roundWrong >= 2) {
+          targetCount = Math.max(3, targetCount - 1);
+        }
+
+        stageTimer = setTimeout(startRound, missed.length > 0 ? 1100 : 550);
+      }
+      function endGame() {
+        if (isGameOver) return;
+        isGameOver = true;
+        clearInterval(sessionTimer);
+        clearRoundTimers();
+        saveBest(score);
+        updateHud();
+        timeLabel.textContent = '0.0s';
+        overlayScore.textContent = 'Score: ' + score + ' (Best: ' + getBest() + ')';
+        overlayDetail.textContent = totalCorrect + ' right · ' + totalWrong + ' wrong';
+        overlay.classList.remove('hidden');
+      }
+      function restartGame() {
+        clearInterval(sessionTimer);
+        clearRoundTimers();
+        score = 0;
+        totalCorrect = 0;
+        totalWrong = 0;
+        targetCount = 4;
+        isGameOver = false;
+        overlay.classList.add('hidden');
+        updateHud();
+        playReadyRing(function () {
+          startSessionClock();
+          startRound();
+        });
+      }
+      refreshBtn.addEventListener('click', restartGame);
+      playAgainBtn.addEventListener('click', restartGame);
+      restartGame();
+    })();
+  </script>
+</body>
+</html>
