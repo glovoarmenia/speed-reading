@@ -3,490 +3,336 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Follow the dots</title>
+  <title>Running words</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    html, body { height: 100%; overflow: hidden; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
     body {
       font-family: Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
       background-color: #000000;
       color: #ffffff;
-      height: 100vh;
-      height: 100dvh;
+      min-height: 100vh;
       display: flex;
       flex-direction: column;
       user-select: none;
-      -webkit-user-select: none;
     }
+
     .app-bar {
       background-color: #1c1c1c;
       height: 56px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 12px 0 8px;
+      padding: 0 16px;
       border-bottom: 1px solid #2a2a2a;
-      flex-shrink: 0;
     }
-    .app-bar-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
-    .app-bar-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-    .app-bar h1 { font-size: 1.2rem; font-weight: 500; color: #ffffff; letter-spacing: 0.01em; }
+
+    .app-bar-left {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .app-bar h1 {
+      font-size: 1.25rem;
+      font-weight: 500;
+      color: #ffffff;
+      letter-spacing: 0.01em;
+    }
+
     .icon-btn {
       background: transparent;
       border: none;
       color: #ffffff;
-      text-decoration: none;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      width: 40px;
-      height: 40px;
+      padding: 8px;
       border-radius: 50%;
     }
-    .icon-btn:active { background-color: rgba(255, 255, 255, 0.12); }
-    .round-pill {
-      font-size: 0.85rem;
-      font-weight: 600;
-      font-variant-numeric: tabular-nums;
-      color: #e5e7eb;
-      background-color: #2a2a2a;
-      padding: 4px 10px;
-      border-radius: 999px;
-      white-space: nowrap;
+
+    .icon-btn:active {
+      background-color: rgba(255, 255, 255, 0.12);
     }
-    .score-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 12px 16px;
-      font-size: 0.95rem;
-      font-variant-numeric: tabular-nums;
-      color: #b0b0b0;
-      width: 100%;
-      flex-shrink: 0;
-    }
-    .progress-track {
-      flex: 1;
-      height: 6px;
-      background-color: #d4d4d4;
-      border-radius: 3px;
-      margin: 0 14px;
-      overflow: hidden;
-    }
-    .progress-fill {
-      width: 100%;
-      height: 100%;
-      background-color: #f6d56f;
-      transform-origin: left center;
-      transform: scaleX(0);
-      transition: transform 0.25s ease;
-    }
-    .arena-wrap {
+
+    .main-container {
       flex: 1;
       display: flex;
       flex-direction: column;
       align-items: center;
+      justify-content: space-between;
+      padding: 40px 24px 48px 24px;
       width: 100%;
-      max-width: 520px;
+      max-width: 480px;
       margin: 0 auto;
-      position: relative;
-      min-height: 0;
     }
-    .status-banner {
-      font-size: 0.85rem;
-      font-weight: 500;
-      letter-spacing: 0.04em;
-      color: #9ca3af;
-      padding: 4px 12px 8px 12px;
-      text-align: center;
-      flex-shrink: 0;
-    }
-    .status-banner.pick { color: #f6d56f; }
-    .arena {
-      position: relative;
+
+    .center-display {
       flex: 1;
-      width: 100%;
-      overflow: hidden;
-      touch-action: manipulation;
-    }
-    .dot {
-      position: absolute;
-      border-radius: 50%;
-      border: none;
-      background-color: #b0b0b0;
-      transform: translate(-50%, -50%);
-      transition: background-color 0.2s ease;
-      cursor: default;
-      touch-action: manipulation;
-      outline: none;
-    }
-    .dot.highlight { background-color: #f6d56f; }
-    .dot.pickable { cursor: pointer; }
-    .dot.correct { background-color: #7cc47f; }
-    .dot.wrong { background-color: #e57373; }
-    .dot.missed { background-color: #f6d56f; box-shadow: 0 0 0 3px rgba(246, 213, 111, 0.35); }
-    .overlay {
-      position: fixed;
-      inset: 0;
-      background-color: rgba(0, 0, 0, 0.92);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 14px;
-      z-index: 20;
       text-align: center;
-      padding: 24px;
+      width: 100%;
+      min-height: 180px;
     }
-    .overlay.hidden { display: none; }
-    .overlay h2 { font-size: 1.75rem; font-weight: 600; color: #ffffff; }
-    .overlay .score-summary { font-size: 1.3rem; color: #e2e8f0; font-variant-numeric: tabular-nums; }
-    .overlay .detail-summary { font-size: 0.95rem; color: #9ca3af; margin-bottom: 6px; }
-    .overlay-actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
-    .restart-btn {
-      padding: 12px 28px;
+
+    .speed-label {
+      font-size: 1.35rem;
+      color: #9e9e9e;
+      font-weight: 400;
+      margin-bottom: 8px;
+    }
+
+    .speed-value {
+      font-size: 3.75rem;
+      font-weight: 400;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .flash-word {
+      font-size: 3.25rem;
+      font-weight: 500;
+      color: #ffffff;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .options-section {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 28px;
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      width: 100%;
+    }
+
+    .option-btn {
       background-color: #8b93d9;
       color: #111322;
       border: none;
       border-radius: 6px;
+      padding: 18px 12px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform 0.08s ease, background-color 0.15s ease;
+    }
+
+    .option-btn:active {
+      transform: scale(0.97);
+    }
+
+    .option-btn:disabled {
+      cursor: default;
+      opacity: 0.85;
+    }
+
+    .option-btn.correct {
+      background-color: #4caf50;
+      color: #071908;
+    }
+
+    .option-btn.wrong {
+      background-color: #e53935;
+      color: #ffffff;
+    }
+
+    .idk-btn {
+      background: transparent;
+      border: none;
+      color: #8b93d9;
       font-size: 1rem;
       font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 10px 20px;
       cursor: pointer;
     }
-    .menu-link {
-      padding: 12px 24px;
-      background-color: #1f1f1f;
-      color: #e5e7eb;
-      border: 1px solid #3f3f46;
-      border-radius: 6px;
-      font-size: 1rem;
-      font-weight: 500;
-      text-decoration: none;
+
+    .idk-btn:active {
+      opacity: 0.7;
     }
   </style>
 </head>
 <body>
   <header class="app-bar">
     <div class="app-bar-left">
-      <a class="icon-btn" href="index.html" aria-label="Back to menu">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M19 12H5"/>
-          <path d="M12 19l-7-7 7-7"/>
-        </svg>
-      </a>
-      <h1>Follow the dots</h1>
+      <h1>Running words</h1>
     </div>
-    <div class="app-bar-right">
-      <span class="round-pill" id="round-label">1 / 10</span>
-      <button type="button" class="icon-btn" id="refresh-btn" aria-label="Restart">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M17.65 6.35A7.958 7.958 0 0012 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0112 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
-        </svg>
-      </button>
-    </div>
+    <button class="icon-btn" id="refresh-btn" aria-label="Restart">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M17.65 6.35A7.958 7.958 0 0012 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0112 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
+      </svg>
+    </button>
   </header>
 
-  <div class="score-bar">
-    <span id="score-label">Score 0</span>
-    <div class="progress-track">
-      <div class="progress-fill" id="progress-fill"></div>
+  <main class="main-container">
+    <div class="center-display">
+      <div id="speed-block">
+        <div class="speed-label">Speed</div>
+        <div class="speed-value" id="speed-value">450</div>
+      </div>
+      <div id="flash-word" class="flash-word hidden"></div>
     </div>
-    <span id="best-label">Best —</span>
-  </div>
 
-  <div class="arena-wrap">
-    <div class="status-banner" id="status-banner">Remember the 3 yellow dots</div>
-    <main class="arena" id="arena"></main>
-  </div>
-
-  <div class="overlay hidden" id="overlay">
-    <h2>Complete!</h2>
-    <div class="score-summary" id="overlay-score">Score: 0 / 30</div>
-    <div class="detail-summary" id="overlay-detail"></div>
-    <div class="overlay-actions">
-      <button type="button" class="restart-btn" id="play-again-btn">Play again</button>
-      <a class="menu-link" href="index.html">Menu</a>
+    <div class="options-section" id="options-section">
+      <div class="options-grid" id="options-grid"></div>
+      <button class="idk-btn" id="idk-btn">I don't know</button>
     </div>
-  </div>
+  </main>
 
   <script>
-    (function () {
-      var TOTAL_DOTS = 6;
-      var TARGET_COUNT = 3;
-      var TOTAL_ROUNDS = 10;
-      var MAX_SCORE = TOTAL_ROUNDS * TARGET_COUNT;
-      var SHOW_MS = 3000;
-      var TRACK_MS = 2800;
-      var REVEAL_MS = 1200;
-      var BEST_KEY = 'follow_dots_best';
+    const WORDS = [
+      "PLAY", "MAKE", "HEAD", "TELL", "BIT", "CLAM",
+      "BOOK", "TIME", "FAST", "MIND", "WORD", "READ",
+      "WORK", "PLAN", "IDEA", "GOAL", "TASK", "TEAM",
+      "STAR", "WIND", "FIRE", "TREE", "BIRD", "FISH",
+      "DOOR", "WALL", "HAND", "FOOT", "EYES", "STEP",
+      "PATH", "ROAD", "CITY", "HOME", "ROOM", "DESK",
+      "CARD", "LIST", "NOTE", "TEXT", "PAGE", "LINE",
+      "FLOW", "WAVE", "PEAK", "ZONE", "CORE", "LINK",
+      "CODE", "DATA", "TEST", "MOVE", "STOP", "JUMP",
+      "RUN", "WALK", "LOOK", "FIND", "KEEP", "GIVE",
+      "TAKE", "HELP", "SHOW", "TURN", "CALL", "OPEN",
+      "SAFE", "CALM", "BOLD", "WARM", "COOL", "SOFT",
+      "DARK", "DEEP", "HIGH", "WIDE", "NEAR", "NEXT",
+      "BACK", "LEFT", "TRUE", "REAL", "GOOD", "BEST",
+      "GOLD", "BLUE", "IRON", "WOOD", "SAND", "SNOW",
+      "RAIN", "MOON", "SHIP", "BOAT", "RING", "BELL",
+      "LOCK", "KEY", "LAMP", "CUP", "BOWL", "SALT",
+      "MILK", "RICE", "CAKE", "LEAF", "SEED", "ROOT"
+    ];
 
-      var arena = document.getElementById('arena');
-      var scoreLabel = document.getElementById('score-label');
-      var bestLabel = document.getElementById('best-label');
-      var roundLabel = document.getElementById('round-label');
-      var progressFill = document.getElementById('progress-fill');
-      var statusBanner = document.getElementById('status-banner');
-      var refreshBtn = document.getElementById('refresh-btn');
-      var overlay = document.getElementById('overlay');
-      var overlayScore = document.getElementById('overlay-score');
-      var overlayDetail = document.getElementById('overlay-detail');
-      var playAgainBtn = document.getElementById('play-again-btn');
+    const speedBlock = document.getElementById('speed-block');
+    const speedValueEl = document.getElementById('speed-value');
+    const flashWordEl = document.getElementById('flash-word');
+    const optionsSection = document.getElementById('options-section');
+    const optionsGrid = document.getElementById('options-grid');
+    const idkBtn = document.getElementById('idk-btn');
+    const refreshBtn = document.getElementById('refresh-btn');
 
-      var score = 0;
-      var roundNum = 0;
-      var baseSpeed = 135;
-      var dots = [];
-      var phase = 'idle';
-      var picks = 0;
-      var roundHits = 0;
-      var rafId = null;
-      var lastTs = 0;
-      var phaseElapsed = 0;
-      var nextTimer = null;
+    let speed = 450; // words per minute equivalent
+    let currentWord = '';
+    let roundActive = false;
+    let flashTimeout = null;
+    let nextRoundTimeout = null;
 
-      function getBest() {
-        try {
-          var v = parseInt(localStorage.getItem(BEST_KEY) || '', 10);
-          return isFinite(v) ? v : null;
-        } catch (e) { return null; }
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
       }
-      function saveBest(val) {
-        try {
-          var cur = getBest();
-          if (cur === null || val > cur) {
-            localStorage.setItem(BEST_KEY, String(val));
-          }
-        } catch (e) {}
-      }
-      function updateHud() {
-        scoreLabel.textContent = 'Score ' + score;
-        roundLabel.textContent = Math.min(roundNum, TOTAL_ROUNDS) + ' / ' + TOTAL_ROUNDS;
-        var b = getBest();
-        bestLabel.textContent = b !== null ? 'Best ' + b : 'Best —';
-        progressFill.style.transform = 'scaleX(' + Math.max(0, Math.min(1, score / MAX_SCORE)).toFixed(3) + ')';
-      }
-      function createDots() {
-        arena.innerHTML = '';
-        dots = [];
-        var w = arena.clientWidth || 340;
-        var h = arena.clientHeight || 460;
-        var radius = Math.max(26, Math.min(36, Math.floor(Math.min(w, h) * 0.095)));
-        var pad = radius + 12;
-        var minDist = radius * 2.25;
+      return copy;
+    }
 
-        for (var i = 0; i < TOTAL_DOTS; i++) {
-          var x = w / 2;
-          var y = h / 2;
-          for (var attempt = 0; attempt < 80; attempt++) {
-            var cx = pad + Math.random() * Math.max(20, w - pad * 2);
-            var cy = pad + Math.random() * Math.max(20, h - pad * 2);
-            var ok = true;
-            for (var j = 0; j < dots.length; j++) {
-              var dx = cx - dots[j].x;
-              var dy = cy - dots[j].y;
-              if (Math.sqrt(dx * dx + dy * dy) < minDist) { ok = false; break; }
-            }
-            x = cx;
-            y = cy;
-            if (ok) break;
-          }
+    function getFlashDurationMs(wpm) {
+      // 450 wpm ≈ 133ms; clamp between 60ms and 600ms for playability
+      return Math.max(60, Math.min(600, Math.round(60000 / wpm)));
+    }
 
-          var angle = Math.random() * Math.PI * 2;
-          var spd = baseSpeed * (0.85 + Math.random() * 0.35);
-          var el = document.createElement('button');
-          el.type = 'button';
-          el.className = 'dot' + (i < TARGET_COUNT ? ' highlight' : '');
-          el.style.width = (radius * 2) + 'px';
-          el.style.height = (radius * 2) + 'px';
-          el.style.left = x + 'px';
-          el.style.top = y + 'px';
-          el.setAttribute('aria-label', 'Dot');
+    function startRound() {
+      clearTimeout(flashTimeout);
+      clearTimeout(nextRoundTimeout);
+      roundActive = false;
 
-          var dot = {
-            el: el,
-            x: x,
-            y: y,
-            r: radius,
-            vx: Math.cos(angle) * spd,
-            vy: Math.sin(angle) * spd,
-            isTarget: i < TARGET_COUNT,
-            picked: false
-          };
-          (function (d) {
-            d.el.addEventListener('pointerdown', function (e) {
-              e.preventDefault();
-              handleTap(d);
-            });
-          })(dot);
+      speedValueEl.textContent = speed;
+      optionsSection.style.visibility = 'hidden';
+      speedBlock.classList.remove('hidden');
+      flashWordEl.classList.add('hidden');
 
-          dots.push(dot);
-          arena.appendChild(el);
+      const pool = shuffle(WORDS);
+      currentWord = pool[0];
+      const choices = shuffle([currentWord, ...pool.slice(1, 6)]);
+
+      // Build option buttons
+      optionsGrid.innerHTML = '';
+      choices.forEach(word => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn';
+        btn.textContent = word;
+        btn.addEventListener('click', () => handleChoice(btn, word));
+        optionsGrid.appendChild(btn);
+      });
+
+      // Brief pause showing Speed before flashing the word
+      flashTimeout = setTimeout(() => {
+        speedBlock.classList.add('hidden');
+        flashWordEl.textContent = currentWord;
+        flashWordEl.classList.remove('hidden');
+
+        flashTimeout = setTimeout(() => {
+          flashWordEl.classList.add('hidden');
+          speedBlock.classList.remove('hidden');
+          optionsSection.style.visibility = 'visible';
+          idkBtn.disabled = false;
+          roundActive = true;
+        }, getFlashDurationMs(speed));
+      }, 650);
+    }
+
+    function revealAnswer(selectedBtn, isCorrect) {
+      roundActive = false;
+      idkBtn.disabled = true;
+
+      const buttons = optionsGrid.querySelectorAll('.option-btn');
+      buttons.forEach(btn => {
+        btn.disabled = true;
+        if (btn.textContent === currentWord) {
+          btn.classList.add('correct');
         }
+      });
+
+      if (!isCorrect && selectedBtn) {
+        selectedBtn.classList.add('wrong');
       }
-      function stepPhysics(dt) {
-        var w = arena.clientWidth || 340;
-        var h = arena.clientHeight || 460;
-        var i, j;
 
-        for (i = 0; i < dots.length; i++) {
-          var d = dots[i];
-          d.x += d.vx * dt;
-          d.y += d.vy * dt;
-          if (d.x - d.r < 4) { d.x = d.r + 4; d.vx = Math.abs(d.vx); }
-          if (d.x + d.r > w - 4) { d.x = w - d.r - 4; d.vx = -Math.abs(d.vx); }
-          if (d.y - d.r < 4) { d.y = d.r + 4; d.vy = Math.abs(d.vy); }
-          if (d.y + d.r > h - 4) { d.y = h - d.r - 4; d.vy = -Math.abs(d.vy); }
-        }
-
-        for (i = 0; i < dots.length; i++) {
-          for (j = i + 1; j < dots.length; j++) {
-            var a = dots[i];
-            var b = dots[j];
-            var dx = b.x - a.x;
-            var dy = b.y - a.y;
-            var dist = Math.sqrt(dx * dx + dy * dy);
-            var minDist = a.r + b.r + 6;
-            if (dist > 0 && dist < minDist) {
-              var nx = dx / dist;
-              var ny = dy / dist;
-              var overlap = (minDist - dist) / 2;
-              a.x -= nx * overlap;
-              a.y -= ny * overlap;
-              b.x += nx * overlap;
-              b.y += ny * overlap;
-
-              var rvx = b.vx - a.vx;
-              var rvy = b.vy - a.vy;
-              var vn = rvx * nx + rvy * ny;
-              if (vn < 0) {
-                a.vx += vn * nx;
-                a.vy += vn * ny;
-                b.vx -= vn * nx;
-                b.vy -= vn * ny;
-              }
-            }
-          }
-        }
-
-        for (i = 0; i < dots.length; i++) {
-          dots[i].el.style.left = dots[i].x.toFixed(1) + 'px';
-          dots[i].el.style.top = dots[i].y.toFixed(1) + 'px';
-        }
+      if (isCorrect) {
+        speed = Math.min(1200, speed + 25);
+      } else {
+        speed = Math.max(150, speed - 25);
       }
-      function handleTap(d) {
-        if (phase !== 'pick' || d.picked) return;
-        d.picked = true;
-        picks++;
-        d.el.classList.remove('pickable');
 
-        if (d.isTarget) {
-          d.el.classList.add('correct');
-          roundHits++;
-          score++;
-          updateHud();
-        } else {
-          d.el.classList.add('wrong');
-        }
+      nextRoundTimeout = setTimeout(startRound, 750);
+    }
 
-        var left = TARGET_COUNT - picks;
-        if (left > 0) {
-          statusBanner.textContent = 'Tap ' + left + ' more dot' + (left === 1 ? '' : 's');
-        } else {
-          revealRound();
-        }
-      }
-      function revealRound() {
-        phase = 'reveal';
-        for (var i = 0; i < dots.length; i++) {
-          dots[i].el.classList.remove('pickable');
-          if (dots[i].isTarget && !dots[i].picked) {
-            dots[i].el.classList.add('missed');
-          }
-        }
-        statusBanner.classList.remove('pick');
-        statusBanner.textContent = roundHits + ' / ' + TARGET_COUNT + ' found';
+    function handleChoice(btn, word) {
+      if (!roundActive) return;
+      revealAnswer(btn, word === currentWord);
+    }
 
-        if (roundHits === TARGET_COUNT) {
-          baseSpeed = Math.min(240, baseSpeed + 14);
-        } else if (roundHits <= 1) {
-          baseSpeed = Math.max(105, baseSpeed - 12);
-        }
+    idkBtn.addEventListener('click', () => {
+      if (!roundActive) return;
+      revealAnswer(null, false);
+    });
 
-        nextTimer = setTimeout(function () {
-          if (roundNum >= TOTAL_ROUNDS) {
-            endGame();
-          } else {
-            startRound();
-          }
-        }, REVEAL_MS);
-      }
-      function loop(ts) {
-        if (phase !== 'show' && phase !== 'track') return;
-        if (!lastTs) lastTs = ts;
-        var dt = Math.min(0.05, (ts - lastTs) / 1000);
-        lastTs = ts;
-        phaseElapsed += dt * 1000;
+    refreshBtn.addEventListener('click', () => {
+      speed = 450;
+      startRound();
+    });
 
-        stepPhysics(dt);
-
-        if (phase === 'show' && phaseElapsed >= SHOW_MS) {
-          phase = 'track';
-          phaseElapsed = 0;
-          statusBanner.textContent = 'Keep tracking all 3';
-          for (var i = 0; i < dots.length; i++) {
-            dots[i].el.classList.remove('highlight');
-          }
-        } else if (phase === 'track' && phaseElapsed >= TRACK_MS) {
-          phase = 'pick';
-          statusBanner.classList.add('pick');
-          statusBanner.textContent = 'Tap the ' + TARGET_COUNT + ' yellow dots';
-          for (var j = 0; j < dots.length; j++) {
-            dots[j].el.classList.add('pickable');
-          }
-          return;
-        }
-        rafId = requestAnimationFrame(loop);
-      }
-      function startRound() {
-        clearTimeout(nextTimer);
-        cancelAnimationFrame(rafId);
-        roundNum++;
-        picks = 0;
-        roundHits = 0;
-        phase = 'show';
-        phaseElapsed = 0;
-        lastTs = 0;
-        statusBanner.classList.remove('pick');
-        statusBanner.textContent = 'Remember the ' + TARGET_COUNT + ' yellow dots';
-        updateHud();
-        createDots();
-        rafId = requestAnimationFrame(loop);
-      }
-      function endGame() {
-        phase = 'done';
-        cancelAnimationFrame(rafId);
-        clearTimeout(nextTimer);
-        saveBest(score);
-        updateHud();
-        var b = getBest();
-        overlayScore.textContent = 'Score: ' + score + ' / ' + MAX_SCORE;
-        overlayDetail.textContent = 'Best: ' + b + ' / ' + MAX_SCORE;
-        overlay.classList.remove('hidden');
-      }
-      function restartGame() {
-        cancelAnimationFrame(rafId);
-        clearTimeout(nextTimer);
-        score = 0;
-        roundNum = 0;
-        baseSpeed = 135;
-        overlay.classList.add('hidden');
-        startRound();
-      }
-      refreshBtn.addEventListener('click', restartGame);
-      playAgainBtn.addEventListener('click', restartGame);
-      restartGame();
-    })();
+    startRound();
   </script>
 </body>
 </html>
