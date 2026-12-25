@@ -215,6 +215,7 @@
       var START_TOTAL_DOTS = 6;
       var START_TARGET_COUNT = 3;
       var LEVEL_UP_AFTER = 3;
+      var DOT_SHRINK_FACTOR = 0.9;
       var TOTAL_ROUNDS = 10;
       var SHOW_MS = 3000;
       var TRACK_MS = 2800;
@@ -288,10 +289,12 @@
         dots = [];
         var w = arena.clientWidth || 340;
         var h = arena.clientHeight || 460;
-        var scale = Math.sqrt(START_TOTAL_DOTS / totalDots);
-        var radius = Math.max(18, Math.min(36, Math.floor(Math.min(w, h) * 0.095 * scale)));
+        var baseRadius = Math.max(24, Math.min(36, Math.floor(Math.min(w, h) * 0.095)));
+        var sizeSteps = Math.max(0, Math.floor((totalDots - START_TOTAL_DOTS) / 2));
+        var diameter = Math.max(28, Math.round(baseRadius * 2 * Math.pow(DOT_SHRINK_FACTOR, sizeSteps)));
+        var radius = diameter / 2;
         var pad = radius + 10;
-        var minDist = radius * 2 + 8;
+        var minDist = diameter + 8;
 
         for (var i = 0; i < totalDots; i++) {
           var x = w / 2;
@@ -315,8 +318,8 @@
           var el = document.createElement('button');
           el.type = 'button';
           el.className = 'dot' + (i < targetCount ? ' highlight' : '');
-          el.style.width = (radius * 2) + 'px';
-          el.style.height = (radius * 2) + 'px';
+          el.style.width = diameter + 'px';
+          el.style.height = diameter + 'px';
           el.style.left = x + 'px';
           el.style.top = y + 'px';
           el.setAttribute('aria-label', 'Dot');
