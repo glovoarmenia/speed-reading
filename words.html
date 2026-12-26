@@ -5,334 +5,921 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Running words</title>
   <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-tap-highlight-color: transparent;
-    }
-
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { height: 100%; }
     body {
       font-family: Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
       background-color: #000000;
       color: #ffffff;
       min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       flex-direction: column;
       user-select: none;
+      -webkit-user-select: none;
     }
-
     .app-bar {
       background-color: #1c1c1c;
       height: 56px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 16px;
+      padding: 0 12px 0 8px;
       border-bottom: 1px solid #2a2a2a;
+      flex-shrink: 0;
     }
-
-    .app-bar-left {
-      display: flex;
-      align-items: center;
-      gap: 20px;
-    }
-
-    .app-bar h1 {
-      font-size: 1.25rem;
-      font-weight: 500;
-      color: #ffffff;
-      letter-spacing: 0.01em;
-    }
-
+    .app-bar-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .app-bar h1 { font-size: 1.2rem; font-weight: 500; color: #ffffff; letter-spacing: 0.01em; }
     .icon-btn {
       background: transparent;
       border: none;
       color: #ffffff;
+      text-decoration: none;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 8px;
+      width: 40px;
+      height: 40px;
       border-radius: 50%;
+      flex-shrink: 0;
     }
-
-    .icon-btn:active {
-      background-color: rgba(255, 255, 255, 0.12);
+    .icon-btn:active { background-color: rgba(255, 255, 255, 0.12); }
+    .status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 14px 16px;
+      width: 100%;
+      flex-shrink: 0;
     }
-
+    .progress-track {
+      flex: 1;
+      height: 8px;
+      background-color: #d4d4d4;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      width: 100%;
+      height: 100%;
+      background-color: #f6d56f;
+      transform-origin: left center;
+      transform: scaleX(0);
+      transition: transform 0.25s ease;
+    }
+    .speed-chip {
+      font-size: 0.92rem;
+      font-weight: 500;
+      color: #d4d4d4;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
     .main-container {
       flex: 1;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: space-between;
-      padding: 40px 24px 48px 24px;
+      justify-content: center;
       width: 100%;
-      max-width: 480px;
+      max-width: 460px;
       margin: 0 auto;
+      padding: 16px 24px 36px 24px;
+    }
+    .hidden { display: none !important; }
+
+    /* Phase 1: 3x3 Sequence Grid */
+    .sequence-stage {
+      width: 100%;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .word-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      width: 100%;
+      max-width: 360px;
+      column-gap: 16px;
+      row-gap: 54px;
+    }
+    .grid-cell {
+      position: relative;
+      height: 44px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      min-width: 0;
+    }
+    .grid-cell::after {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 56px;
+      max-width: 90%;
+      height: 1.5px;
+      background-color: #c8c8c8;
+      border-radius: 1px;
+    }
+    .cell-word {
+      position: relative;
+      z-index: 1;
+      font-size: clamp(1.2rem, 5.2vw, 1.55rem);
+      font-weight: 400;
+      line-height: 1.1;
+      padding-bottom: 6px;
+      color: #ffffff;
+      text-transform: lowercase;
+      white-space: nowrap;
+      letter-spacing: 0.01em;
     }
 
-    .center-display {
+    /* Phase 2: Choice Screen */
+    .choice-stage {
+      width: 100%;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 24px;
+      padding-bottom: 12px;
+    }
+    .speed-display {
       flex: 1;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       text-align: center;
-      width: 100%;
-      min-height: 180px;
+      min-height: 150px;
     }
-
     .speed-label {
-      font-size: 1.35rem;
-      color: #9e9e9e;
+      font-size: 1.25rem;
+      color: #b0b0b0;
       font-weight: 400;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
-
     .speed-value {
-      font-size: 3.75rem;
+      font-size: clamp(3rem, 14vw, 3.85rem);
       font-weight: 400;
       color: #ffffff;
       font-variant-numeric: tabular-nums;
+      transition: color 0.15s ease;
     }
-
-    .flash-word {
-      font-size: 3.25rem;
-      font-weight: 500;
-      color: #ffffff;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
-
-    .hidden {
-      display: none !important;
-    }
-
+    .speed-value.up { color: #7cc47f; }
+    .speed-value.down { color: #e57373; }
     .options-section {
       width: 100%;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 28px;
+      gap: 24px;
     }
-
     .options-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 14px;
+      gap: 12px;
       width: 100%;
     }
-
     .option-btn {
+      appearance: none;
+      -webkit-appearance: none;
+      height: 54px;
       background-color: #8b93d9;
       color: #111322;
       border: none;
       border-radius: 6px;
-      padding: 18px 12px;
-      font-size: 1.05rem;
+      padding: 0 8px;
+      font-family: inherit;
+      font-size: clamp(0.84rem, 3.6vw, 1rem);
       font-weight: 600;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.05em;
       text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
       cursor: pointer;
-      transition: transform 0.08s ease, background-color 0.15s ease;
+      touch-action: manipulation;
+      transition: transform 0.08s ease, background-color 0.12s ease;
     }
-
-    .option-btn:active {
-      transform: scale(0.97);
-    }
-
-    .option-btn:disabled {
-      cursor: default;
-      opacity: 0.85;
-    }
-
-    .option-btn.correct {
-      background-color: #4caf50;
-      color: #071908;
-    }
-
-    .option-btn.wrong {
-      background-color: #e53935;
-      color: #ffffff;
-    }
-
+    .option-btn:active { transform: scale(0.97); }
+    .option-btn:disabled { cursor: default; }
+    .option-btn.correct { background-color: #7cc47f; color: #0b240c; }
+    .option-btn.wrong { background-color: #e57373; color: #2a0a0a; }
     .idk-btn {
+      appearance: none;
+      -webkit-appearance: none;
       background: transparent;
       border: none;
       color: #8b93d9;
-      font-size: 1rem;
+      font-family: inherit;
+      font-size: 0.96rem;
       font-weight: 600;
       letter-spacing: 0.06em;
       text-transform: uppercase;
       padding: 10px 20px;
       cursor: pointer;
+      touch-action: manipulation;
     }
+    .idk-btn:active { opacity: 0.7; }
+    .idk-btn:disabled { opacity: 0.45; cursor: default; }
 
-    .idk-btn:active {
-      opacity: 0.7;
+    /* End Overlay */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(0, 0, 0, 0.94);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      z-index: 20;
+      padding: 24px 18px;
+      text-align: center;
+    }
+    .overlay.hidden { display: none; }
+    .summary-card {
+      width: 100%;
+      max-width: 390px;
+      background-color: #161616;
+      border: 1px solid #2a2a2a;
+      border-radius: 12px;
+      padding: 20px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      text-align: left;
+    }
+    .summary-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .summary-title { font-size: 1.35rem; font-weight: 600; color: #ffffff; }
+    .summary-sub { font-size: 0.88rem; color: #9ca3af; margin-top: 4px; line-height: 1.4; }
+    .record-badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background-color: rgba(246, 213, 111, 0.16);
+      color: #f6d56f;
+      border: 1px solid rgba(246, 213, 111, 0.35);
+      margin-bottom: 6px;
+    }
+    .accuracy-pill {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #f6d56f;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .stat-box {
+      background-color: #1f1f1f;
+      border-radius: 8px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+    .stat-label {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #9ca3af;
+    }
+    .stat-val {
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: #ffffff;
+      margin-top: 3px;
+      font-variant-numeric: tabular-nums;
+    }
+    .chart-box {
+      background-color: #111111;
+      border: 1px solid #262626;
+      border-radius: 8px;
+      padding: 10px 10px 6px 10px;
+    }
+    .chart-caption {
+      font-size: 0.72rem;
+      color: #9ca3af;
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .chart-svg { width: 100%; height: 92px; display: block; }
+    .overlay-actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 4px;
+    }
+    .restart-btn {
+      padding: 12px 28px;
+      background-color: #f6d56f;
+      color: #1a1505;
+      border: none;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .menu-link {
+      padding: 12px 24px;
+      background-color: #1f1f1f;
+      color: #e5e7eb;
+      border: 1px solid #3f3f46;
+      border-radius: 6px;
+      font-size: 1rem;
+      font-weight: 500;
+      text-decoration: none;
     }
   </style>
 </head>
 <body>
   <header class="app-bar">
     <div class="app-bar-left">
+      <a class="icon-btn" href="index.html" aria-label="Back to menu">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M19 12H5"/>
+          <path d="M12 19l-7-7 7-7"/>
+        </svg>
+      </a>
       <h1>Running words</h1>
     </div>
-    <button class="icon-btn" id="refresh-btn" aria-label="Restart">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+    <button type="button" class="icon-btn" id="refresh-btn" aria-label="Restart">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
         <path d="M17.65 6.35A7.958 7.958 0 0012 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0112 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
       </svg>
     </button>
   </header>
 
-  <main class="main-container">
-    <div class="center-display">
-      <div id="speed-block">
-        <div class="speed-label">Speed</div>
-        <div class="speed-value" id="speed-value">450</div>
-      </div>
-      <div id="flash-word" class="flash-word hidden"></div>
+  <div class="status-bar">
+    <div class="progress-track">
+      <div class="progress-fill" id="progress-fill"></div>
     </div>
+    <span class="speed-chip" id="top-speed-label">Speed 400</span>
+  </div>
 
-    <div class="options-section" id="options-section">
-      <div class="options-grid" id="options-grid"></div>
-      <button class="idk-btn" id="idk-btn">I don't know</button>
-    </div>
+  <main class="main-container">
+    <section class="sequence-stage" id="sequence-stage" aria-label="Running words grid">
+      <div class="word-grid" id="word-grid"></div>
+    </section>
+
+    <section class="choice-stage hidden" id="choice-stage" aria-label="Choose the last word">
+      <div class="speed-display">
+        <div class="speed-label">Speed</div>
+        <div class="speed-value" id="speed-value">400</div>
+      </div>
+
+      <div class="options-section">
+        <div class="options-grid" id="options-grid"></div>
+        <button type="button" class="idk-btn" id="idk-btn">I don't know</button>
+      </div>
+    </section>
   </main>
 
+  <div class="overlay hidden" id="overlay">
+    <div class="summary-card">
+      <div class="summary-top">
+        <div>
+          <span class="record-badge hidden" id="record-badge">New record</span>
+          <div class="summary-title" id="summary-title">Complete!</div>
+          <div class="summary-sub" id="summary-sub">Mode: Sequence · 15 rounds</div>
+        </div>
+        <div class="accuracy-pill" id="accuracy-pill">0 / 15</div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Max speed</div>
+          <div class="stat-val" id="stat-max">400</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Avg speed</div>
+          <div class="stat-val" id="stat-avg">400</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Best avg</div>
+          <div class="stat-val" id="stat-best">—</div>
+        </div>
+      </div>
+
+      <div class="chart-box">
+        <div class="chart-caption">
+          <span>Speed progression</span>
+          <span id="chart-range">400</span>
+        </div>
+        <svg class="chart-svg" id="chart-svg" viewBox="0 0 320 92" preserveAspectRatio="none"></svg>
+      </div>
+    </div>
+
+    <div class="overlay-actions">
+      <button type="button" class="restart-btn" id="play-again-btn">Play again</button>
+      <a class="menu-link" href="index.html">Menu</a>
+    </div>
+  </div>
+
   <script>
-    const WORDS = [
-      "PLAY", "MAKE", "HEAD", "TELL", "BIT", "CLAM",
-      "BOOK", "TIME", "FAST", "MIND", "WORD", "READ",
-      "WORK", "PLAN", "IDEA", "GOAL", "TASK", "TEAM",
-      "STAR", "WIND", "FIRE", "TREE", "BIRD", "FISH",
-      "DOOR", "WALL", "HAND", "FOOT", "EYES", "STEP",
-      "PATH", "ROAD", "CITY", "HOME", "ROOM", "DESK",
-      "CARD", "LIST", "NOTE", "TEXT", "PAGE", "LINE",
-      "FLOW", "WAVE", "PEAK", "ZONE", "CORE", "LINK",
-      "CODE", "DATA", "TEST", "MOVE", "STOP", "JUMP",
-      "RUN", "WALK", "LOOK", "FIND", "KEEP", "GIVE",
-      "TAKE", "HELP", "SHOW", "TURN", "CALL", "OPEN",
-      "SAFE", "CALM", "BOLD", "WARM", "COOL", "SOFT",
-      "DARK", "DEEP", "HIGH", "WIDE", "NEAR", "NEXT",
-      "BACK", "LEFT", "TRUE", "REAL", "GOOD", "BEST",
-      "GOLD", "BLUE", "IRON", "WOOD", "SAND", "SNOW",
-      "RAIN", "MOON", "SHIP", "BOAT", "RING", "BELL",
-      "LOCK", "KEY", "LAMP", "CUP", "BOWL", "SALT",
-      "MILK", "RICE", "CAKE", "LEAF", "SEED", "ROOT"
-    ];
+    (function () {
+      var WORDS = [
+        "ACT", "ADD", "AGE", "AIM", "AIR", "ANT", "ARC", "ARM", "ART", "ASH", "BAG", "BAR",
+        "BAT", "BAY", "BED", "BEE", "BIT", "BOX", "BOY", "BUS", "CAB", "CAN", "CAP", "CAR",
+        "CAT", "COW", "CUP", "CUT", "DAD", "DAY", "DEW", "DIG", "DIM", "DOG", "DOT", "DRY",
+        "EAR", "EAT", "EGG", "ELF", "ELM", "END", "ERA", "FAN", "FAR", "FIG", "FIN", "FIT",
+        "FLY", "FOG", "FOX", "FUN", "FUR", "GAP", "GAS", "GEM", "GYM", "HAT", "HEN", "HIT",
+        "HOP", "HOT", "HUB", "HUG", "HUT", "ICE", "INK", "IVY", "JAM", "JAR", "JAW", "JET",
+        "JOB", "JOG", "JOY", "JUG", "KEY", "KIT", "LAB", "LAW", "LEG", "LID", "LIP", "LOG",
+        "LOW", "MAP", "MAT", "MIX", "MUG", "NAP", "NET", "NEW", "NOD", "NUT", "OAK", "OAR",
+        "OAT", "ODD", "OIL", "OLD", "ONE", "ORB", "ORE", "OWL", "OWN", "PAD", "PAN", "PAW",
+        "PAY", "PEA", "PEN", "PET", "PIE", "PIN", "PIT", "POD", "POP", "POT", "PRO", "RAG",
+        "RAM", "RAW", "RAY", "RED", "RIB", "RIG", "RIM", "ROD", "ROW", "RUG", "RUN", "RYE",
+        "SAD", "SAP", "SAW", "SEA", "SET", "SIX", "SKI", "SKY", "SON", "SPA", "SPY", "SUM",
+        "SUN", "TAB", "TAG", "TAN", "TAP", "TEA", "TEN", "TIE", "TIN", "TIP", "TOE", "TOP",
+        "TOW", "TOY", "TUB", "TWO", "URN", "VAN", "VAT", "WAY", "WEB", "WET", "WHO", "WIN",
+        "WIT", "YET", "ZAP", "ZIP", "ZOO", "ABLE", "AREA", "ARMY", "BACK", "BALL", "BAND", "BANK",
+        "BARN", "BASE", "BATH", "BEAM", "BEAN", "BEAR", "BEAT", "BELL", "BELT", "BEND", "BEST", "BIKE",
+        "BILL", "BIRD", "BLUE", "BOAT", "BODY", "BOLD", "BOND", "BONE", "BOOK", "BOOM", "BOOT", "BORN",
+        "BOSS", "BOTH", "BOWL", "BULB", "BURN", "BUSH", "BUSY", "CAFE", "CAGE", "CAKE", "CALL", "CALM",
+        "CAMP", "CARD", "CARE", "CART", "CASE", "CASH", "CAST", "CAVE", "CELL", "CENT", "CHAT", "CHEF",
+        "CHIN", "CHIP", "CITY", "CLAM", "CLAP", "CLAY", "CLIP", "CLUB", "CLUE", "COAL", "COAT", "CODE",
+        "COIN", "COLD", "COME", "CONE", "COOK", "COOL", "COPY", "CORD", "CORE", "CORK", "CORN", "COST",
+        "COZY", "CREW", "CROP", "CROW", "CUBE", "CURE", "CURL", "CUTE", "DARK", "DASH", "DATA", "DATE",
+        "DAWN", "DAYS", "DEAL", "DECK", "DEEP", "DEER", "DENT", "DESK", "DIAL", "DICE", "DIET", "DIME",
+        "DINE", "DIRT", "DISH", "DIVE", "DOCK", "DOLL", "DOME", "DONE", "DOOR", "DOWN", "DRAG", "DRAW",
+        "DROP", "DRUM", "DUCK", "DUEL", "DUNE", "DUSK", "DUST", "DUTY", "EACH", "EARN", "EASE", "EAST",
+        "EASY", "ECHO", "EDGE", "EDIT", "ELSE", "EMIT", "EPIC", "EVEN", "EVER", "EXIT", "EYES", "FACE",
+        "FACT", "FADE", "FAIL", "FAIR", "FALL", "FAME", "FARM", "FAST", "FEAT", "FEED", "FEEL", "FEET",
+        "FELL", "FELT", "FILE", "FILL", "FILM", "FIND", "FINE", "FIRE", "FIRM", "FISH", "FIVE", "FLAG",
+        "FLAT", "FLEE", "FLIP", "FLOW", "FOAM", "FOLD", "FOLK", "FOND", "FONT", "FOOD", "FOOT", "FORK",
+        "FORM", "FORT", "FOUR", "FREE", "FROG", "FROM", "FUEL", "FULL", "FUND", "FUSE", "GAIN", "GAME",
+        "GATE", "GAVE", "GAZE", "GEAR", "GIFT", "GIRL", "GIVE", "GLAD", "GLOW", "GLUE", "GOAL", "GOAT",
+        "GOLD", "GOLF", "GONE", "GOOD", "GRAB", "GRAM", "GRAY", "GREW", "GRID", "GRIN", "GRIP", "GROW",
+        "GULF", "GUST", "GUYS", "HAIR", "HALF", "HALL", "HALT", "HAND", "HANG", "HARD", "HAVE", "HAWK",
+        "HAZE", "HEAD", "HEAL", "HEAP", "HEAR", "HEAT", "HEEL", "HELD", "HELP", "HERB", "HERE", "HERO",
+        "HIDE", "HIGH", "HIKE", "HILL", "HINT", "HIRE", "HIVE", "HOLD", "HOLE", "HOME", "HOOD", "HOOF",
+        "HOOK", "HOPE", "HORN", "HOSE", "HOST", "HOUR", "HOWL", "HUGE", "HUNT", "ICON", "IDEA", "INCH",
+        "INFO", "INTO", "IRON", "ITEM", "JACK", "JADE", "JAZZ", "JEEP", "JOIN", "JOKE", "JUMP", "JUNE",
+        "JURY", "JUST", "KEEN", "KEEP", "KELP", "KICK", "KIND", "KING", "KISS", "KITE", "KNEE", "KNEW",
+        "KNIT", "KNOT", "KNOW", "LACE", "LACK", "LAKE", "LAMB", "LAND", "LANE", "LAST", "LATE", "LAVA",
+        "LAWN", "LAZY", "LEAD", "LEAF", "LEAK", "LEAN", "LEAP", "LEFT", "LEND", "LENS", "LESS", "LIFE",
+        "LIFT", "LIKE", "LIME", "LINE", "LINK", "LION", "LIST", "LIVE", "LOAD", "LOAF", "LOAN", "LOCK",
+        "LOFT", "LOGO", "LONE", "LONG", "LOOK", "LOOP", "LORD", "LOST", "LOUD", "LOVE", "LUCK", "LUMP",
+        "LURE", "MAIL", "MAIN", "MAKE", "MALE", "MALL", "MANY", "MARK", "MASK", "MASS", "MAST", "MATE",
+        "MATH", "MAZE", "MEAL", "MEAN", "MEAT", "MEET", "MELT", "MEMO", "MEND", "MENU", "MESH", "MICE",
+        "MILE", "MILK", "MILL", "MIND", "MINE", "MINT", "MISS", "MIST", "MOAT", "MODE", "MOLD", "MOLE",
+        "MOOD", "MOON", "MORE", "MOSS", "MOST", "MOVE", "MUCH", "MULE", "MUSE", "MUST", "MUTE", "MYTH",
+        "NAIL", "NAME", "NAVY", "NEAR", "NEAT", "NECK", "NEED", "NEST", "NEWS", "NEXT", "NICE", "NINE",
+        "NODE", "NOON", "NORM", "NOTE", "OBEY", "ODDS", "OMEN", "ONCE", "ONLY", "ONTO", "OPEN", "OVAL",
+        "OVEN", "OVER", "PACE", "PACK", "PAGE", "PAID", "PAIL", "PAIR", "PALE", "PALM", "PANE", "PARK",
+        "PART", "PASS", "PAST", "PATH", "PEAK", "PEAR", "PEAS", "PEEL", "PEER", "PICK", "PIER", "PIKE",
+        "PILE", "PINE", "PINK", "PINT", "PIPE", "PITY", "PLAN", "PLAY", "PLEA", "PLOT", "PLOW", "PLUG",
+        "PLUM", "PLUS", "POEM", "POET", "POLE", "POLL", "POND", "PONY", "POOL", "PORT", "POSE", "POST",
+        "POUR", "PREP", "PROP", "PULL", "PUMP", "PURE", "PUSH", "QUIZ", "RACE", "RACK", "RAFT", "RAIL",
+        "RAIN", "RAKE", "RANG", "RANK", "RARE", "RATE", "READ", "REAL", "REAM", "REAP", "REAR", "REED",
+        "REEF", "REEL", "RELY", "RENT", "REST", "RICE", "RICH", "RIDE", "RIFT", "RING", "RIPE", "RISE",
+        "RISK", "ROAD", "ROAR", "ROBE", "ROCK", "RODE", "ROLE", "ROLL", "ROOF", "ROOM", "ROOT", "ROPE",
+        "ROSE", "ROSY", "RUBY", "RULE", "RUSH", "RUST", "SACK", "SAFE", "SAGE", "SAID", "SAIL", "SAKE",
+        "SALE", "SALT", "SAME", "SAND", "SANK", "SAVE", "SEAL", "SEAM", "SEAT", "SEED", "SEEK", "SEEM",
+        "SEEN", "SELF", "SELL", "SEND", "SENT", "SHED", "SHIP", "SHOE", "SHOP", "SHOW", "SIDE", "SIFT",
+        "SIGH", "SIGN", "SILK", "SILL", "SING", "SITE", "SIZE", "SKIN", "SKIP", "SLID", "SLIM", "SLIP",
+        "SLOT", "SLOW", "SNAP", "SNOW", "SNUG", "SOAK", "SOAP", "SOAR", "SOCK", "SODA", "SOFA", "SOFT",
+        "SOIL", "SOLD", "SOLE", "SOLO", "SOME", "SONG", "SOON", "SORT", "SOUL", "SOUP", "SOUR", "SPAN",
+        "SPAR", "SPIN", "SPOT", "SPUN", "STAG", "STAR", "STAY", "STEM", "STEP", "STEW", "STIR", "STOP",
+        "SUCH", "SUIT", "SURE", "SURF", "SWAN", "SWAP", "SWIM", "TACK", "TAIL", "TAKE", "TALE", "TALK",
+        "TALL", "TAME", "TANK", "TAPE", "TASK", "TAXI", "TEAM", "TEAR", "TELL", "TEMP", "TEND", "TENT",
+        "TERM", "TEST", "TEXT", "THAN", "THAT", "THAW", "THEM", "THEN", "THEY", "THIN", "THIS", "TIDE",
+        "TIDY", "TIER", "TILE", "TILL", "TILT", "TIME", "TINT", "TINY", "TIRE", "TOAD", "TOLD", "TOLL",
+        "TONE", "TOOL", "TORN", "TOSS", "TOUR", "TOWN", "TRAP", "TRAY", "TREE", "TRIM", "TRIO", "TRIP",
+        "TRUE", "TUBE", "TUCK", "TUNE", "TURF", "TURN", "TWIG", "TWIN", "TYPE", "UNIT", "UPON", "USED",
+        "USER", "VAIN", "VALE", "VANE", "VARY", "VASE", "VAST", "VEIL", "VEIN", "VENT", "VERB", "VERY",
+        "VEST", "VIEW", "VINE", "VOID", "VOLT", "VOTE", "WADE", "WAGE", "WAIT", "WAKE", "WALK", "WALL",
+        "WAND", "WANT", "WARD", "WARM", "WARN", "WASH", "WASP", "WAVE", "WEAK", "WEAR", "WEEK", "WELL",
+        "WENT", "WERE", "WEST", "WHAT", "WHEN", "WHIM", "WHOM", "WICK", "WIDE", "WILD", "WILL", "WIND",
+        "WING", "WINK", "WIPE", "WIRE", "WISE", "WISH", "WITH", "WOKE", "WOLF", "WOOD", "WOOL", "WORD",
+        "WORK", "WORN", "WRAP", "WREN", "YARD", "YARN", "YAWN", "YEAR", "YELL", "YOGA", "YOKE", "YOUR",
+        "ZERO", "ZEST", "ZINC", "ZONE", "ZOOM", "ACTOR", "ALARM", "ALMOST", "APPLE", "ARROW", "ASKED", "BASED",
+        "BEACH", "BENCH", "BLEND", "BLOCK", "BOARD", "BRAIN", "BRAVE", "BREAD", "BRICK", "BRIEF", "BRING", "BRUSH",
+        "BUILD", "CABIN", "CANDY", "CHAIR", "CHALK", "CHARM", "CHART", "CHASE", "CHESS", "CHEST", "CHILD", "CLEAN",
+        "CLEAR", "CLIMB", "CLOCK", "CLOSE", "CLOUD", "COAST", "COLOR", "CORAL", "COUCH", "COULD", "COUNT", "CRAFT",
+        "CRANE", "CREAM", "CRISP", "CROSS", "CROWN", "CURVE", "CYCLE", "DANCE", "DEPTH", "DRAFT", "DREAM", "DRESS",
+        "DRIFT", "DRINK", "DRIVE", "EAGLE", "EARTH", "EMPTY", "ENTRY", "EQUAL", "EVENT", "EVERY", "EXACT", "FAITH",
+        "FANCY", "FEAST", "FIELD", "FLAME", "FLASH", "FLEET", "FLOAT", "FLOOD", "FLOOR", "FLOUR", "FLUTE", "FOCUS",
+        "FORCE", "FORGE", "FRAME", "FRESH", "FRONT", "FROST", "FRUIT", "GIANT", "GLASS", "GLIDE", "GLOBE", "GLOVE",
+        "GRACE", "GRADE", "GRAIN", "GRAND", "GRANT", "GRAPE", "GRAPH", "GRASS", "GREAT", "GREEN", "GRILL", "GROUP",
+        "GUARD", "GUESS", "GUIDE", "HABIT", "HAPPY", "HARSH", "HEART", "HEAVY", "HONEY", "HORSE", "HOTEL", "HOUSE",
+        "HUMID", "HUMOR", "IMAGE", "INDEX", "INNER", "INPUT", "ISSUE", "JEWEL", "JOINT", "JUDGE", "JUICE", "LABEL",
+        "LARGE", "LASER", "LATER", "LAUGH", "LAYER", "LEARN", "LEMON", "LEVEL", "LIGHT", "LIMIT", "LOCAL", "LOGIC",
+        "LUCKY", "LUNCH", "MAGIC", "MAKES", "MARCH", "MATCH", "MEDAL", "METAL", "METER", "MICRO", "MODEL", "MONEY",
+        "MONTH", "MORAL", "MOTOR", "MOUNT", "MOUSE", "MOUTH", "MOVIE", "MUSIC", "NEEDS", "NERVE", "NIGHT", "NOBLE",
+        "NOISE", "NOISY", "NORTH", "NOVEL", "NURSE", "OCEAN", "OFFER", "ONION", "ORBIT", "ORDER", "OTHER", "OUTER",
+        "OWNER", "PAINT", "PANEL", "PAPER", "PARTY", "PATCH", "PAUSE", "PEACE", "PEACH", "PEARL", "PHASE", "PHONE",
+        "PHOTO", "PIANO", "PIECE", "PILOT", "PITCH", "PIVOT", "PLACE", "PLAIN", "PLANE", "PLANT", "PLATE", "POINT",
+        "PORCH", "POUND", "POWER", "PRESS", "PRICE", "PRIDE", "PRIME", "PRINT", "PRIZE", "PROOF", "PROUD", "PULSE",
+        "PURSE", "QUEEN", "QUERY", "QUEST", "QUEUE", "QUICK", "QUIET", "QUILT", "RADIO", "RANGE", "RAPID", "RATIO",
+        "REACH", "READY", "REALM", "RELAY", "REPLY", "RESET", "RIDER", "RIDGE", "RIGHT", "RIVER", "ROBOT", "ROUTE",
+        "ROYAL", "RULER", "SALAD", "SCALE", "SCARF", "SCENE", "SCENT", "SCOPE", "SCORE", "SCOUT", "SENSE", "SERVE",
+        "SHADE", "SHAKE", "SHAPE", "SHARE", "SHARK", "SHARP", "SHEET", "SHELF", "SHELL", "SHIFT", "SHINE", "SHIRT",
+        "SHOCK", "SHORE", "SHORT", "SIGHT", "SILLY", "SKILL", "SLEEP", "SLICE", "SLIDE", "SMART", "SMILE", "SMOKE",
+        "SNAKE", "SOLAR", "SOLID", "SOLVE", "SOUND", "SOUTH", "SPACE", "SPARE", "SPARK", "SPEAK", "SPEED", "SPELL",
+        "SPICE", "SPIKE", "SPLIT", "SPOON", "SPORT", "SQUAD", "STACK", "STAFF", "STAGE", "STAIR", "STAMP", "STAND",
+        "START", "STATE", "STEAM", "STEEL", "STICK", "STILL", "STONE", "STORE", "STORM", "STORY", "STOVE", "STUDY",
+        "STYLE", "SUGAR", "SUITE", "SUNNY", "SUPER", "SWEET", "SWING", "TABLE", "TASTE", "TEACH", "TEMPO", "THEIR",
+        "THEME", "THICK", "THINK", "THREE", "THROW", "THUMB", "TIGER", "TIMER", "TITLE", "TOAST", "TODAY", "TOKEN",
+        "TOPIC", "TORCH", "TOTAL", "TOUCH", "TOUGH", "TOWER", "TRACE", "TRACK", "TRADE", "TRAIL", "TRAIN", "TREND",
+        "TRIAL", "TRICK", "TRUCK", "TRUST", "TRUTH", "TULIP", "TWIST", "ULTRA", "UNION", "UNITY", "UNTIL", "UPPER",
+        "URBAN", "VALID", "VALUE", "VALVE", "VAULT", "VIDEO", "VIGOR", "VISIT", "VITAL", "VIVID", "VOICE", "WAGON",
+        "WATCH", "WATER", "WEAVE", "WHALE", "WHEAT", "WHEEL", "WHERE", "WHICH", "WHITE", "WHOLE", "WORLD", "WORTH",
+        "WRITE", "YACHT", "YIELD", "YOUNG", "YOUTH", "ACCENT", "ACCEPT", "ACCESS", "ACROSS", "ACTION", "ACTIVE", "ACTUAL",
+        "ADJUST", "ADVICE", "AGENDA", "ALMOND", "ALWAYS", "AMOUNT", "ANCHOR", "ANIMAL", "ANNUAL", "ANSWER", "ANYONE", "APPEAR",
+        "ARTIST", "ASPECT", "ASSIGN", "ASSIST", "ASSUME", "ATTACH", "AUTHOR", "AUTUMN", "AVENUE", "BACKED", "BACKUP", "BAKERY",
+        "BALLOON", "BANANA", "BANNER", "BARELY", "BARREL", "BASKET", "BATTERY", "BEACON", "BEAUTY", "BEFORE", "BELIEF", "BELONG",
+        "BESIDE", "BETTER", "BEYOND", "BISCUIT", "BLANKET", "BORDER", "BOTTLE", "BOTTOM", "BOUNCE", "BRANCH", "BREATH", "BREEZE",
+        "BRIDGE", "BRIGHT", "BRONZE", "BROWSE", "BUBBLE", "BUCKET", "BUDGET", "BUFFER", "BUNDLE", "BUTTER", "BUTTON", "CABINET",
+        "CAMERA", "CAMPUS", "CANDLE", "CANVAS", "CARBON", "CAREER", "CARPET", "CARROT", "CARTON", "CASTLE", "CASUAL", "CENTER",
+        "CEREAL", "CHANCE", "CHANGE", "CHARGE", "CHERRY", "CHOICE", "CHOOSE", "CHROME", "CINEMA", "CIRCLE", "CLASSIC", "CLIENT",
+        "CLIMATE", "CLOVER", "CLUSTER", "COFFEE", "COLLECT", "COLLEGE", "COLUMN", "COMEDY", "COMMON", "COMPANY", "COMPASS", "COMPLEX",
+        "CONCEPT", "CONFIRM", "CONNECT", "CONSENT", "CONTENT", "CONTEST", "CONTEXT", "CONTROL", "COOKIE", "COPPER", "CORNER", "COTTON",
+        "COURSE", "CREATE", "CREDIT", "CURRENT", "CUSTOM", "CUSTOMS", "CYLINDER", "DECADE", "DECIDE", "DEFAULT", "DEGREE", "DELIVER",
+        "DEMAND", "DEPEND", "DESERT", "DESIGN", "DETAIL", "DEVICE", "DIALOG", "DINNER", "DIRECT", "DISCOVER", "DISPLAY", "DIVIDE",
+        "DOCTOR", "DOMAIN", "DOUBLE", "DRAGON", "DRAWER", "DREAMY", "DRIVER", "DYNAMIC", "EASING", "EDITOR", "EFFECT", "EFFORT",
+        "ELEMENT", "ENABLE", "ENERGY", "ENGINE", "ENOUGH", "ENSURE", "ENTIRE", "ENTITY", "EQUITY", "ESCAPE", "ESTATE", "ETHICS",
+        "EVENTS", "EXACTLY", "EXAMPLE", "EXCEPT", "EXPAND", "EXPECT", "EXPERT", "EXPORT", "EXTEND", "FABRIC", "FACTOR", "FAMILY",
+        "FAMOUS", "FATHER", "FELLOW", "FIGURE", "FILTER", "FINGER", "FINISH", "FLIGHT", "FLOWER", "FOLDER", "FOLLOW", "FOREST",
+        "FORGET", "FORMAT", "FORMAL", "FOUNTAIN", "FRIEND", "FUTURE", "GALAXY", "GARAGE", "GARDEN", "GATHER", "GENTLE", "GINGER",
+        "GLOBAL", "GLORIOUS", "GOLDEN", "GOVERN", "GROUND", "GROWTH", "GUITAR", "HAMMER", "HANDLE", "HARBOR", "HEALTH", "HEIGHT",
+        "HELPER", "HIDDEN", "HISTORY", "HOLIDAY", "HONEST", "HORIZON", "HUNTER", "ICICLE", "IMPACT", "IMPORT", "INCOME", "INDEED",
+        "INDOOR", "INSECT", "INSERT", "INSIDE", "INSIGHT", "INSTALL", "INTEND", "INVENT", "INVEST", "ISLAND", "ISSUES", "JACKET",
+        "JUNGLE", "JUNIOR", "KEEPER", "KETTLE", "KITCHEN", "KNIGHT", "LADDER", "LANTERN", "LAUNCH", "LAWYER", "LAYOUT", "LEADER",
+        "LEAGUE", "LECTURE", "LEGEND", "LESSON", "LETTER", "LIBRARY", "LINEAR", "LIQUID", "LISTEN", "LITTLE", "LIVING", "LOCKER",
+        "LOOKING", "MAGNET", "MANAGE", "MANNER", "MANUAL", "MARBLE", "MARGIN", "MARKET", "MASTER", "MATTER", "MEADOW", "MEDIUM",
+        "MEMBER", "MEMORY", "MENTAL", "MENTOR", "METHOD", "MIDDLE", "MINUTE", "MIRROR", "MITTEN", "MOBILE", "MODERN", "MODULE",
+        "MOMENT", "MOTION", "MUSEUM", "MYSELF", "NARROW", "NATION", "NATURE", "NEARLY", "NEEDLE", "NETWORK", "NORMAL", "NOTICE",
+        "NUMBER", "OBJECT", "OFFICE", "OFFSET", "ONLINE", "OPTION", "ORANGE", "ORIGIN", "OXYGEN", "PACKET", "PADDLE", "PALACE",
+        "PARADE", "PARCEL", "PARENT", "PATTERN", "PEBBLE", "PENCIL", "PEOPLE", "PEPPER", "PERIOD", "PERMIT", "PERSON", "PETROL",
+        "PHRASE", "PICKUP", "PICTURE", "PILLAR", "PILLOW", "PLANET", "PLAYER", "PLENTY", "POCKET", "PODIUM", "POETRY", "POLICE",
+        "POLISH", "PORTAL", "POSTER", "POTATO", "POWDER", "PRAISE", "PREFIX", "PREPARE", "PRESENT", "PRIMARY", "PRINTER", "PRIVATE",
+        "PROCESS", "PRODUCE", "PROFILE", "PROFIT", "PROGRAM", "PROJECT", "PROMISE", "PROMPT", "PROPER", "PROVIDE", "PUBLIC", "PURPLE",
+        "PUZZLE", "QUALITY", "QUARTER", "RABBIT", "RADIUS", "RANDOM", "REASON", "RECEIPT", "RECORD", "REDUCE", "REFINE", "REFLECT",
+        "REGION", "RELEASE", "REMAIN", "REMIND", "REMEMBER", "REMOTE", "REMOVE", "RENDER", "REPAIR", "REPEAT", "REPORT", "REQUEST",
+        "RESCUE", "RESEARCH", "RESULT", "RETAIL", "RETURN", "REVIEW", "REWARD", "RHYTHM", "RIBBON", "RIPPLE", "ROCKET", "RUNNER",
+        "SAFETY", "SAILOR", "SAMPLE", "SANDAL", "SAUCER", "SCHEME", "SCHOOL", "SCREEN", "SCRIPT", "SEARCH", "SEASON", "SECOND",
+        "SECRET", "SECTOR", "SECURE", "SELECT", "SENIOR", "SERIES", "SERVER", "SESSION", "SETTLE", "SHADOW", "SHIELD", "SIGNAL",
+        "SILENT", "SILVER", "SIMPLE", "SINGLE", "SISTER", "SKETCH", "SMOOTH", "SOCCER", "SOCIAL", "SOCKET", "SOURCE", "SPEECH",
+        "SPIRIT", "SPRING", "SQUARE", "STABLE", "STATUE", "STATUS", "STEADY", "STICKER", "STREAM", "STREET", "STRING", "STRONG",
+        "STUDIO", "SUBMIT", "SUDDEN", "SUMMER", "SUMMIT", "SUNSET", "SUPPLY", "SUPPORT", "SURFACE", "SWITCH", "SYMBOL", "SYSTEM",
+        "TABLET", "TACTIC", "TALENT", "TARGET", "TEMPLE", "TENNIS", "THEORY", "THREAD", "THRILL", "TICKET", "TIMBER", "TISSUE",
+        "TOGGLE", "TOMATO", "TONGUE", "TRADER", "TRAVEL", "TREATY", "TUNNEL", "TURTLE", "UNIQUE", "UNITED", "UNLOCK", "UPDATE",
+        "UPLOAD", "USEFUL", "VALLEY", "VECTOR", "VELVET", "VENDOR", "VERIFY", "VERTICAL", "VESSEL", "VIEWER", "VIOLET", "VISION",
+        "VISUAL", "VOLUME", "WALLET", "WARMTH", "WINDOW", "WINTER", "WONDER", "WORKER", "WRITER", "YELLOW", "AGAINST", "AUDIENCE",
+        "BUSINESS", "INVALUABLE", "PRESIDENT", "STRANGE", "STUDENTS", "THINKING"
+      ];
 
-    const speedBlock = document.getElementById('speed-block');
-    const speedValueEl = document.getElementById('speed-value');
-    const flashWordEl = document.getElementById('flash-word');
-    const optionsSection = document.getElementById('options-section');
-    const optionsGrid = document.getElementById('options-grid');
-    const idkBtn = document.getElementById('idk-btn');
-    const refreshBtn = document.getElementById('refresh-btn');
+      var START_SPEED = 400;
+      var MIN_SPEED = 150;
+      var MAX_SPEED = 1200;
+      var SPEED_STEP_CORRECT = 50;
+      var SPEED_STEP_WRONG = 50;
+      var SPEED_STEP_IDK = 25;
+      var TOTAL_ROUNDS = 15;
+      var GRID_SIZE = 9;
+      var MIN_SEQ_LEN = 11;
+      var MAX_SEQ_LEN = 17;
+      var LEAD_IN_MS = 220;
+      var FEEDBACK_CORRECT_MS = 750;
+      var FEEDBACK_WRONG_MS = 950;
+      var BEST_KEY = 'running_words_best_avg';
 
-    let speed = 450; // words per minute equivalent
-    let currentWord = '';
-    let roundActive = false;
-    let flashTimeout = null;
-    let nextRoundTimeout = null;
+      var progressFill = document.getElementById('progress-fill');
+      var topSpeedLabel = document.getElementById('top-speed-label');
+      var sequenceStage = document.getElementById('sequence-stage');
+      var wordGrid = document.getElementById('word-grid');
+      var choiceStage = document.getElementById('choice-stage');
+      var speedValueEl = document.getElementById('speed-value');
+      var optionsGrid = document.getElementById('options-grid');
+      var idkBtn = document.getElementById('idk-btn');
+      var refreshBtn = document.getElementById('refresh-btn');
+      var overlay = document.getElementById('overlay');
+      var recordBadge = document.getElementById('record-badge');
+      var summaryTitle = document.getElementById('summary-title');
+      var summarySub = document.getElementById('summary-sub');
+      var accuracyPill = document.getElementById('accuracy-pill');
+      var statMax = document.getElementById('stat-max');
+      var statAvg = document.getElementById('stat-avg');
+      var statBest = document.getElementById('stat-best');
+      var chartRange = document.getElementById('chart-range');
+      var chartSvg = document.getElementById('chart-svg');
+      var playAgainBtn = document.getElementById('play-again-btn');
 
-    function shuffle(arr) {
-      const copy = [...arr];
-      for (let i = copy.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [copy[i], copy[j]] = [copy[j], copy[i]];
-      }
-      return copy;
-    }
+      var cells = [];
+      var speed = START_SPEED;
+      var roundIndex = 0;
+      var correctCount = 0;
+      var wrongCount = 0;
+      var idkCount = 0;
+      var speedHistory = [];
+      var targetWord = '';
+      var lastTargetWord = '';
+      var roundActive = false;
+      var stepTimer = null;
+      var activeCell = -1;
 
-    function getFlashDurationMs(wpm) {
-      // 450 wpm ≈ 133ms; clamp between 60ms and 600ms for playability
-      return Math.max(60, Math.min(600, Math.round(60000 / wpm)));
-    }
-
-    function startRound() {
-      clearTimeout(flashTimeout);
-      clearTimeout(nextRoundTimeout);
-      roundActive = false;
-
-      speedValueEl.textContent = speed;
-      optionsSection.style.visibility = 'hidden';
-      speedBlock.classList.remove('hidden');
-      flashWordEl.classList.add('hidden');
-
-      const pool = shuffle(WORDS);
-      currentWord = pool[0];
-      const choices = shuffle([currentWord, ...pool.slice(1, 6)]);
-
-      // Build option buttons
-      optionsGrid.innerHTML = '';
-      choices.forEach(word => {
-        const btn = document.createElement('button');
-        btn.className = 'option-btn';
-        btn.textContent = word;
-        btn.addEventListener('click', () => handleChoice(btn, word));
-        optionsGrid.appendChild(btn);
-      });
-
-      // Brief pause showing Speed before flashing the word
-      flashTimeout = setTimeout(() => {
-        speedBlock.classList.add('hidden');
-        flashWordEl.textContent = currentWord;
-        flashWordEl.classList.remove('hidden');
-
-        flashTimeout = setTimeout(() => {
-          flashWordEl.classList.add('hidden');
-          speedBlock.classList.remove('hidden');
-          optionsSection.style.visibility = 'visible';
-          idkBtn.disabled = false;
-          roundActive = true;
-        }, getFlashDurationMs(speed));
-      }, 650);
-    }
-
-    function revealAnswer(selectedBtn, isCorrect) {
-      roundActive = false;
-      idkBtn.disabled = true;
-
-      const buttons = optionsGrid.querySelectorAll('.option-btn');
-      buttons.forEach(btn => {
-        btn.disabled = true;
-        if (btn.textContent === currentWord) {
-          btn.classList.add('correct');
+      function buildGrid() {
+        wordGrid.innerHTML = '';
+        cells = [];
+        for (var i = 0; i < GRID_SIZE; i++) {
+          var cell = document.createElement('div');
+          cell.className = 'grid-cell';
+          var span = document.createElement('span');
+          span.className = 'cell-word';
+          cell.appendChild(span);
+          wordGrid.appendChild(cell);
+          cells.push(span);
         }
+      }
+
+      function clearGridWords() {
+        if (activeCell >= 0 && cells[activeCell]) {
+          cells[activeCell].textContent = '';
+        }
+        activeCell = -1;
+      }
+
+      function getSavedBest() {
+        try {
+          var val = parseInt(localStorage.getItem(BEST_KEY) || '', 10);
+          return isFinite(val) ? val : null;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function saveBest(val) {
+        try {
+          localStorage.setItem(BEST_KEY, String(val));
+        } catch (e) {}
+      }
+
+      function shuffle(arr) {
+        var copy = arr.slice();
+        for (var i = copy.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var tmp = copy[i];
+          copy[i] = copy[j];
+          copy[j] = tmp;
+        }
+        return copy;
+      }
+
+      function updateProgress(completedRounds) {
+        var ratio = Math.max(0, Math.min(1, completedRounds / TOTAL_ROUNDS));
+        progressFill.style.transform = 'scaleX(' + ratio.toFixed(3) + ')';
+        topSpeedLabel.textContent = 'Speed ' + speed;
+      }
+
+      function getStepMs(wpm) {
+        return Math.max(50, Math.min(500, Math.round(60000 / wpm)));
+      }
+
+      function clearTimers() {
+        clearTimeout(stepTimer);
+        stepTimer = null;
+      }
+
+      function startRound() {
+        clearTimers();
+        roundActive = false;
+
+        if (roundIndex >= TOTAL_ROUNDS) {
+          finishSession();
+          return;
+        }
+
+        updateProgress(roundIndex);
+        clearGridWords();
+        choiceStage.classList.add('hidden');
+        sequenceStage.classList.remove('hidden');
+
+        var seqLen = MIN_SEQ_LEN + Math.floor(Math.random() * (MAX_SEQ_LEN - MIN_SEQ_LEN + 1));
+        var pool = shuffle(WORDS);
+        var sequence = pool.slice(0, seqLen);
+        if (sequence[seqLen - 1] === lastTargetWord) {
+          var swapTmp = sequence[seqLen - 1];
+          sequence[seqLen - 1] = sequence[0];
+          sequence[0] = swapTmp;
+        }
+        targetWord = sequence[seqLen - 1];
+        lastTargetWord = targetWord;
+
+        // Match app: mix earlier words from the same sequence with unseen words
+        var earlierWords = shuffle(sequence.slice(0, seqLen - 1));
+        var unseenWords = pool.slice(seqLen);
+        var choices = [targetWord];
+        var i;
+        for (i = 0; i < earlierWords.length && choices.length < 4; i++) {
+          choices.push(earlierWords[i]);
+        }
+        for (i = 0; i < unseenWords.length && choices.length < 6; i++) {
+          choices.push(unseenWords[i]);
+        }
+        choices = shuffle(choices);
+
+        var idx = 0;
+        var stepMs = getStepMs(speed);
+
+        function showNextWord() {
+          if (idx >= sequence.length) {
+            clearGridWords();
+            showChoices(choices);
+            return;
+          }
+          if (activeCell >= 0 && cells[activeCell]) {
+            cells[activeCell].textContent = '';
+          }
+          var slot = idx % GRID_SIZE;
+          cells[slot].textContent = sequence[idx].toLowerCase();
+          activeCell = slot;
+          idx++;
+          stepTimer = setTimeout(showNextWord, stepMs);
+        }
+
+        stepTimer = setTimeout(showNextWord, LEAD_IN_MS);
+      }
+
+      function showChoices(choices) {
+        sequenceStage.classList.add('hidden');
+        choiceStage.classList.remove('hidden');
+
+        speedValueEl.textContent = speed;
+        speedValueEl.classList.remove('up', 'down');
+        idkBtn.disabled = false;
+
+        optionsGrid.innerHTML = '';
+        for (var i = 0; i < choices.length; i++) {
+          (function (word) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'option-btn';
+            btn.textContent = word;
+            btn.addEventListener('click', function () {
+              handleAnswer(btn, word === targetWord ? 'correct' : 'wrong');
+            });
+            optionsGrid.appendChild(btn);
+          })(choices[i]);
+        }
+
+        roundActive = true;
+      }
+
+      function handleAnswer(selectedBtn, outcome) {
+        if (!roundActive) return;
+        roundActive = false;
+        idkBtn.disabled = true;
+
+        var buttons = optionsGrid.querySelectorAll('.option-btn');
+        for (var i = 0; i < buttons.length; i++) {
+          buttons[i].disabled = true;
+          if (buttons[i].textContent === targetWord) {
+            buttons[i].classList.add('correct');
+          }
+        }
+
+        if (outcome === 'wrong' && selectedBtn) {
+          selectedBtn.classList.add('wrong');
+        }
+
+        if (outcome === 'correct') {
+          correctCount++;
+          speed = Math.min(MAX_SPEED, speed + SPEED_STEP_CORRECT);
+          speedValueEl.classList.add('up');
+        } else if (outcome === 'idk') {
+          idkCount++;
+          speed = Math.max(MIN_SPEED, speed - SPEED_STEP_IDK);
+          speedValueEl.classList.add('down');
+        } else {
+          wrongCount++;
+          speed = Math.max(MIN_SPEED, speed - SPEED_STEP_WRONG);
+          speedValueEl.classList.add('down');
+        }
+
+        speedValueEl.textContent = speed;
+        speedHistory.push(speed);
+        roundIndex++;
+        updateProgress(roundIndex);
+
+        stepTimer = setTimeout(
+          startRound,
+          outcome === 'correct' ? FEEDBACK_CORRECT_MS : FEEDBACK_WRONG_MS
+        );
+      }
+
+      function drawChart(history) {
+        var w = 320;
+        var h = 92;
+        var padX = 12;
+        var padY = 12;
+        var all = [START_SPEED].concat(history);
+        var minV = all[0];
+        var maxV = all[0];
+        var i;
+        for (i = 1; i < all.length; i++) {
+          if (all[i] < minV) minV = all[i];
+          if (all[i] > maxV) maxV = all[i];
+        }
+        var span = Math.max(50, maxV - minV);
+        chartRange.textContent = minV + '–' + maxV + ' wpm';
+
+        var pts = [];
+        var circles = '';
+        for (i = 0; i < all.length; i++) {
+          var x = padX + (all.length === 1 ? 0 : (i / (all.length - 1)) * (w - padX * 2));
+          var y = h - padY - ((all[i] - minV) / span) * (h - padY * 2);
+          pts.push(x.toFixed(1) + ',' + y.toFixed(1));
+          if (i > 0) {
+            circles += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="2.8" fill="#8b93d9"/>';
+          }
+        }
+
+        var gridLines =
+          '<line x1="' + padX + '" y1="' + padY + '" x2="' + (w - padX) + '" y2="' + padY + '" stroke="#262626" stroke-width="1"/>' +
+          '<line x1="' + padX + '" y1="' + (h / 2) + '" x2="' + (w - padX) + '" y2="' + (h / 2) + '" stroke="#262626" stroke-width="1"/>' +
+          '<line x1="' + padX + '" y1="' + (h - padY) + '" x2="' + (w - padX) + '" y2="' + (h - padY) + '" stroke="#262626" stroke-width="1"/>';
+
+        var line = '<polyline fill="none" stroke="#8b93d9" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" points="' + pts.join(' ') + '"/>';
+        chartSvg.innerHTML = gridLines + line + circles;
+      }
+
+      function finishSession() {
+        clearTimers();
+        updateProgress(TOTAL_ROUNDS);
+
+        var sum = 0;
+        var maxSpd = START_SPEED;
+        for (var i = 0; i < speedHistory.length; i++) {
+          sum += speedHistory[i];
+          if (speedHistory[i] > maxSpd) maxSpd = speedHistory[i];
+        }
+        var avgSpd = speedHistory.length ? Math.floor(sum / speedHistory.length) : START_SPEED;
+
+        var prevBest = getSavedBest();
+        var isRecord = prevBest === null || avgSpd > prevBest;
+        if (isRecord) {
+          saveBest(avgSpd);
+        }
+        var bestToShow = isRecord ? avgSpd : prevBest;
+
+        recordBadge.classList.toggle('hidden', prevBest === null || !isRecord);
+        summaryTitle.textContent = prevBest === null ? 'Complete!' : (isRecord ? 'New personal best!' : 'Complete!');
+        summarySub.textContent = 'Mode: Sequence · ' + correctCount + ' right, ' + wrongCount + ' wrong, ' + idkCount + ' skipped';
+        accuracyPill.textContent = correctCount + ' / ' + TOTAL_ROUNDS;
+        statMax.textContent = maxSpd;
+        statAvg.textContent = avgSpd;
+        statBest.textContent = bestToShow !== null ? bestToShow : '—';
+
+        drawChart(speedHistory);
+        overlay.classList.remove('hidden');
+      }
+
+      function restartSession() {
+        clearTimers();
+        speed = START_SPEED;
+        roundIndex = 0;
+        correctCount = 0;
+        wrongCount = 0;
+        idkCount = 0;
+        speedHistory = [];
+        lastTargetWord = '';
+        overlay.classList.add('hidden');
+        updateProgress(0);
+        startRound();
+      }
+
+      idkBtn.addEventListener('click', function () {
+        handleAnswer(null, 'idk');
       });
+      refreshBtn.addEventListener('click', restartSession);
+      playAgainBtn.addEventListener('click', restartSession);
 
-      if (!isCorrect && selectedBtn) {
-        selectedBtn.classList.add('wrong');
-      }
-
-      if (isCorrect) {
-        speed = Math.min(1200, speed + 25);
-      } else {
-        speed = Math.max(150, speed - 25);
-      }
-
-      nextRoundTimeout = setTimeout(startRound, 750);
-    }
-
-    function handleChoice(btn, word) {
-      if (!roundActive) return;
-      revealAnswer(btn, word === currentWord);
-    }
-
-    idkBtn.addEventListener('click', () => {
-      if (!roundActive) return;
-      revealAnswer(null, false);
-    });
-
-    refreshBtn.addEventListener('click', () => {
-      speed = 450;
-      startRound();
-    });
-
-    startRound();
+      buildGrid();
+      restartSession();
+    })();
   </script>
 </body>
 </html>
